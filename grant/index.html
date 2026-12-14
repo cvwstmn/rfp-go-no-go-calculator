@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Grant Go/No-Go Calculator — Is This Grant Worth Applying For?</title>
+<meta name="description" content="Score any grant opportunity in 60 seconds. Rate mission fit, eligibility, funder relationship, competitiveness and capacity to get an Apply, Apply-if-capacity-allows or Skip recommendation. Free, no sign-up.">
+<meta property="og:title" content="Free Grant Go/No-Go Calculator">
+<meta property="og:description" content="Is this grant worth applying for? Score any funding opportunity in 60 seconds. Free, no sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://cvwstmn.github.io/rfp-go-no-go-calculator/grant/og-image.jpg">
+<meta property="og:url" content="https://cvwstmn.github.io/rfp-go-no-go-calculator/grant/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cvwstmn.github.io/rfp-go-no-go-calculator/grant/og-image.jpg">
+<link rel="canonical" href="https://cvwstmn.github.io/rfp-go-no-go-calculator/grant/">
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; --blue:#15803d; --green:#16a34a; --amber:#d97706; --red:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#0f2a1d; color:#f5f7fa; padding:48px 20px 40px; text-align:center; }
+  header h1 { margin:0 0 8px; font-size:clamp(28px,5vw,42px); letter-spacing:-.02em; }
+  header p { margin:0 auto; max-width:640px; color:#aab8ce; font-size:18px; }
+  main { max-width:880px; margin:-24px auto 0; padding:0 16px 48px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; box-shadow:0 1px 2px rgba(15,23,42,.04); margin-bottom:20px; }
+  .crit { padding:16px 0; border-bottom:1px solid var(--line); }
+  .crit:last-of-type { border-bottom:0; }
+  .crit-head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+  .crit h3 { margin:0; font-size:17px; }
+  .crit .w { color:var(--muted); font-size:13px; font-weight:500; }
+  .crit p { margin:4px 0 10px; color:var(--muted); font-size:14px; }
+  .scale { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .scale label { position:relative; }
+  .scale input { position:absolute; opacity:0; }
+  .scale span { display:block; text-align:center; padding:9px 4px; border:1px solid var(--line); border-radius:8px; cursor:pointer; font-size:13px; line-height:1.25; user-select:none; }
+  .scale span b { display:block; font-size:17px; }
+  .scale input:checked + span { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .scale input:focus-visible + span { outline:3px solid #86efac; }
+  .flags label { display:flex; gap:10px; align-items:flex-start; padding:8px 0; font-size:15px; cursor:pointer; }
+  .flags input { margin-top:4px; width:18px; height:18px; }
+  #result { position:sticky; top:12px; z-index:2; }
+  .score { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  .dial { width:96px; height:96px; border-radius:50%; display:grid; place-items:center; font-size:30px; font-weight:800; color:#fff; background:#94a3b8; flex:none; }
+  .verdict { font-size:22px; font-weight:800; margin:0; }
+  .why { margin:4px 0 0; color:var(--muted); }
+  .cta { background:linear-gradient(135deg,#0f2a1d,#166534); color:#f5f7fa; border:0; }
+  .cta h2 { margin:0 0 6px; }
+  .cta p { color:#cbd5e1; margin:0 0 14px; }
+  .btn { display:inline-block; background:#4ade80; color:#0e1628; font-weight:700; padding:12px 18px; border-radius:10px; text-decoration:none; }
+  .btn:hover { background:#86efac; }
+  .muted { color:var(--muted); font-size:14px; }
+  h2 { letter-spacing:-.01em; }
+  details { border-top:1px solid var(--line); padding:12px 0; }
+  summary { font-weight:600; cursor:pointer; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:24px; }
+  @media (max-width:560px){ .scale span{font-size:11px;padding:8px 2px;} .scale span b{font-size:15px;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Is this grant worth applying for?</h1>
+  <p>A free go/no-go calculator for grant applications. Score five factors in 60 seconds and get a clear recommendation before your team spends weeks on a long shot.</p>
+</header>
+<main>
+  <div class="card" id="result" aria-live="polite">
+    <div class="score">
+      <div class="dial" id="dial">–</div>
+      <div>
+        <p class="verdict" id="verdict">Score all five factors</p>
+        <p class="why" id="why">Pick a rating from 1 to 5 for each factor below.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">1. Rate the funding opportunity</h2>
+    <div id="criteria"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">2. Check for red flags</h2>
+    <p class="muted">Each red flag lowers the score. Failing a hard eligibility rule is an automatic Skip.</p>
+    <div class="flags" id="flags"></div>
+  </div>
+
+  <div class="card cta">
+    <h2>Run every application like this, inside Notion</h2>
+    <p><b>Grant Desk</b> turns this scorecard into a full grant workflow: a funder CRM, an application pipeline with deadlines and weighted asks, a requirements checklist for every call for proposals, a boilerplate library that flags stale statistics, report-deadline tracking, and three Notion AI skills that draft answers from your boilerplate.</p>
+    <a class="btn" href="https://payhip.com/b/oZLa4" id="cta">Get Grant Desk ($29 launch price) →</a>
+    <p style="margin:14px 0 0;font-size:14px">Prefer to start free? Get the <a style="color:#bbf7d0" href="https://payhip.com/b/V410J">free Grant Fit Scorecard for Notion</a>.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">How the score works</h2>
+    <p>Each factor is rated 1–5. <b>Mission fit and eligibility count 1.5×</b>, because an off-mission or ineligible application rarely gets funded however well it's written. The weighted total is scaled to 100, and each red flag subtracts points.</p>
+    <ul>
+      <li><b>70 or more → Apply.</b> Put it on the calendar and start the requirements checklist.</li>
+      <li><b>50–69 → Apply if capacity allows.</b> Apply only if the team has the time, or if a call to the program officer improves your weakest factor.</li>
+      <li><b>Under 50, or Eligibility 1–2 → Skip.</b> Save the hours for better-fit funders, and note what would make you a fit next cycle.</li>
+    </ul>
+    <p>Read the full guide: <a href="../grant-go-no-go-guide.html">how to decide which grants to apply for</a>.</p>
+    <details><summary>Should I call the program officer first?</summary><p>If the funder allows it, yes. A short call is the fastest way to resolve an eligibility question or test whether your project fits this year's priorities, and it often moves the relationship score up a point.</p></details>
+    <details><summary>What counts as a hard eligibility rule?</summary><p>Anything that disqualifies you outright: organization type (for example, registered charity only), geography, budget size limits, required registrations, or a ban on repeat grantees. If you fail one, no score can save the application.</p></details>
+    <details><summary>Is my data stored?</summary><p>No. Everything runs in your browser. Nothing is sent or saved.</p></details>
+  </div>
+</main>
+<footer>Free tool by <a href="https://payhip.com/BidDesk">Bid Desk</a> · Built for grant writers and nonprofit development teams.<br>Answering RFPs instead? Try the <a href="../">RFP go/no-go calculator</a>.</footer>
+
+<script>
+const CRITERIA = [
+  {id:"mis", name:"Mission fit", w:1.5, desc:"How closely does this match your mission and the programs you already run?", labels:["Off-mission","Stretch","Partial","Good","Core"]},
+  {id:"eli", name:"Eligibility", w:1.5, desc:"Do you clearly meet every eligibility rule: organization type, geography, budget size, registrations?", labels:["Unlikely","Doubtful","Probably","Yes","Clearly"]},
+  {id:"rel", name:"Funder relationship", w:1, desc:"Cold application, or have you been funded, invited, or spoken to the program officer?", labels:["Cold","Slight","Some","Good","Strong"]},
+  {id:"comp", name:"Competitiveness", w:1, desc:"Award size versus the applicant pool, and your track record and outcomes on this topic.", labels:["Long shot","Below","Even","Ahead","Strong"]},
+  {id:"capa", name:"Capacity", w:1, desc:"Time to write it well AND capacity to deliver, evaluate and report if funded.", labels:["Overstretched","Tight","Manageable","Good","Free"]}
+];
+const FLAGS = [
+  {id:"mand", text:"We fail a hard eligibility rule", pts:100},
+  {id:"match", text:"It requires matching funds we don't have", pts:10},
+  {id:"time", text:"Fewer than 3 weeks to the deadline", pts:8},
+  {id:"small", text:"The award is too small for the effort it takes", pts:8},
+  {id:"report", text:"Reporting or evaluation demands are heavy for the amount", pts:6}
+];
+const crit = document.getElementById("criteria");
+CRITERIA.forEach(c => {
+  const d = document.createElement("div"); d.className = "crit";
+  d.innerHTML = `<div class="crit-head"><h3>${c.name}</h3><span class="w">${c.w>1?"weighted 1.5×":""}</span></div><p>${c.desc}</p>
+  <div class="scale" role="radiogroup" aria-label="${c.name}">${c.labels.map((l,i)=>`<label><input type="radio" name="${c.id}" value="${i+1}"><span><b>${i+1}</b>${l}</span></label>`).join("")}</div>`;
+  crit.appendChild(d);
+});
+const flags = document.getElementById("flags");
+FLAGS.forEach(f => { const l = document.createElement("label"); l.innerHTML = `<input type="checkbox" id="${f.id}"> <span>${f.text}</span>`; flags.appendChild(l); });
+
+function calc() {
+  const v = {}; let missing = 0;
+  CRITERIA.forEach(c => { const s = document.querySelector(`input[name=${c.id}]:checked`); if (s) v[c.id] = +s.value; else missing++; });
+  const dial = document.getElementById("dial"), verdict = document.getElementById("verdict"), why = document.getElementById("why");
+  if (missing) { dial.textContent = "–"; dial.style.background = "#94a3b8"; verdict.textContent = "Score all five factors"; why.textContent = `${missing} left to rate.`; return; }
+  const maxW = CRITERIA.reduce((a,c)=>a+5*c.w,0);
+  let score = Math.round(CRITERIA.reduce((a,c)=>a+v[c.id]*c.w,0) / maxW * 100);
+  const on = FLAGS.filter(f => document.getElementById(f.id).checked);
+  score = Math.max(0, score - on.reduce((a,f)=>a+f.pts,0));
+  let label, color, reason;
+  if (document.getElementById("mand").checked) { label="🔴 Skip: not eligible"; color="var(--red)"; reason="Failing a hard eligibility rule means the application won't be reviewed. Note what would make you eligible and look for a better-fit funder."; }
+  else if (v.eli <= 2) { label="🔴 Skip: eligibility risk"; color="var(--red)"; reason="Eligibility doubts sink applications. Confirm with the program officer before investing writing time."; }
+  else if (score >= 70) { label="🟢 Apply"; color="var(--green)"; reason="Strong fit with no blocking risks. Put it on the calendar and start the requirements checklist."; }
+  else if (score >= 50) { const weakest = CRITERIA.slice().sort((a,b)=>v[a.id]*a.w-v[b.id]*b.w)[0]; label="🟡 Apply if capacity allows"; color="var(--amber)"; reason=`Worth applying only if you have the time, or can improve your weakest factor, ${weakest.name.toLowerCase()}. A call to the program officer often helps.`; }
+  else { label="🔴 Skip"; color="var(--red)"; reason="The odds don't justify the writing effort. Spend the hours on better-fit funders this cycle."; }
+  dial.textContent = score; dial.style.background = color; verdict.textContent = label; why.textContent = reason + (on.length ? ` Red flags: ${on.length}.` : "");
+}
+document.addEventListener("change", calc);
+</script>
+</body>
+</html>
