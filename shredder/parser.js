@@ -68,7 +68,8 @@ function units(text) {
     const letter = line.match(/^\(?([A-Z])[.)]\s+(.{2,70})$/);
     if (/^(factor|sub-?factor|criterion|evaluation criterion)\s+\d+/i.test(line) && !STRONG.test(line)) { flush(); out.push({ ref: ref(), text: line, list: false, crit: true }); continue; }
     const oddNum = n && (/\.\d{3}/.test(n[2]) || /^\s*-{2,}|^\s*-\d/.test(line.slice(line.indexOf(n[2]) + n[2].length)));
-    const romanHead = n && /^[IVX]{1,6}$/.test(n[2]) && /^[IVX]{1,6}\.\s/.test(line) && /^[A-Z]/.test(n[3]);
+    const nextLetter = /^[A-Z]$/.test(subRef) ? String.fromCharCode(subRef.charCodeAt(0) + 1) : "";
+    const romanHead = n && /^[IVX]{1,6}$/.test(n[2]) && /^[IVX]{1,6}\.\s/.test(line) && /^[A-Z]/.test(n[3]) && n[2] !== nextLetter;
     if ((!isList || romanHead) && n && !oddNum && isHeadingText(n[3])) { flush(); section = n[2]; sub = ""; subRef = ""; lead = ""; child = null; continue; }
     if (letter && isHeadingText(letter[2]) && letter[2].split(/\s+/).length <= 8) {
       flush(); subRef = letter[1]; sub = letter[2]; child = null;
