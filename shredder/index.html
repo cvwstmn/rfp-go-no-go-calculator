@@ -55,6 +55,7 @@
   .cta { background:linear-gradient(135deg,#0e1628,#1e3a8a); color:#f5f7fa; border:0; }
   .cta p { color:#cbd5e1; }
   .cta a { color:#93c5fd; }
+  .seo h2 { margin-top:22px; } .seo h3 { margin:16px 0 4px; font-size:16px; } .seo p, .seo li { font-size:15px; } .seo details { border-top:1px solid var(--line); padding:10px 0; } .seo summary { font-weight:600; cursor:pointer; }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:24px; }
   .hidden { display:none !important; }
   .pro { font-size:10px; font-weight:800; background:#fef3c7; color:#92400e; padding:1px 5px; border-radius:5px; margin-left:4px; vertical-align:1px; }
@@ -112,6 +113,27 @@
     </div>
     <p class="muted" style="margin:10px 0 0">The CSV has the same columns as the <a href="https://payhip.com/b/oJnQ5">free RFP Compliance Matrix template</a>. "Copy rows" puts the requirements on your clipboard: click cell B2 on the template's Compliance Matrix sheet and paste. The Bid Desk CSV merges straight into Bid Desk's Compliance Matrix database in Notion (••• → Merge with CSV).</p>
     <div class="upsell" id="upsell"><b>Free version:</b> exports the first 20 requirements. <b>RFP Shredder Pro</b> ($19, one-time) exports every requirement and adds draft clarification questions, a Word response outline with a heading for every scored requirement, and Bid Desk and Grant Desk exports for Notion. It runs as a file on your own computer. <a href="https://payhip.com/b/tJwPk"><b>Get RFP Shredder Pro →</b></a></div>
+  </div>
+
+  <div class="card seo">
+    <h2 style="margin-top:0">How RFP Shredder works</h2>
+    <p>"Shredding" an RFP means breaking the solicitation into individual requirements so that every one can be assigned, answered and checked before submission. Done by hand, it means reading every page and copying each <i>must</i>, <i>shall</i> and <i>provide</i> into a spreadsheet. RFP Shredder does that first pass for you:</p>
+    <ol>
+      <li><b>Reads the document.</b> Paste the text, or upload a PDF or Word file. Text is extracted in your browser.</li>
+      <li><b>Finds the structure.</b> Section numbers like 3.2.1, lettered sub-sections, and sub-headings such as "Hosting &amp; Security" are kept as context, so a bullet that says "99.9% uptime" arrives as "Hosting &amp; Security: 99.9% uptime".</li>
+      <li><b>Pulls out requirements.</b> Sentences with requirement language (must, shall, required, provide, describe, submit, include), list items under lead-ins like "Each proposal must include:", and checklist items.</li>
+      <li><b>Types each one.</b> Mandatory (pass/fail, including disqualifiers like "will be deemed non-responsive"), Scored (evaluated narrative), or Format (deadlines, page limits, file and submission rules).</li>
+      <li><b>Flags the details.</b> Page, word and character limits, points, required attachments and evidence, and vague wording that deserves a clarification question.</li>
+    </ol>
+    <h3>Works for grants too</h3>
+    <p>Foundation RFPs, calls for proposals and grant application checklists use the same patterns: "applicants must", "no more than four pages", "Character Limit: 1000", "☐ Budget Narrative". Shred the guidelines, then track each item through to submission.</p>
+    <h2>FAQ</h2>
+    <details><summary>Is my RFP uploaded anywhere?</summary><p>No. The tool runs entirely in your browser and nothing is sent to a server. Reading PDF and Word files uses two open-source libraries (pdf.js and mammoth) loaded from a public CDN; your document stays on your computer.</p></details>
+    <details><summary>How accurate is it?</summary><p>It reliably finds sentences with requirement language and keeps list structure, but RFPs are written in many styles. Expect to untick a few rows that aren't real requirements and to adjust some types. Always read the RFP itself before you submit: the shredder is a fast first pass, not a substitute.</p></details>
+    <details><summary>Can it read scanned PDFs?</summary><p>Not directly. A scanned PDF is an image with no text layer. Run OCR first (for example, open it with Google Docs or use Adobe Acrobat's "Recognize text"), then upload the result.</p></details>
+    <details><summary>What do I do with the results?</summary><p>Download the CSV and open it in Excel or Google Sheets, or copy the rows into the <a href="https://payhip.com/b/oJnQ5">free RFP Compliance Matrix template</a>, which adds owners, status tracking and a live submit check. The guide to <a href="../rfp-compliance-matrix-guide.html">building a compliance matrix</a> explains the process.</p></details>
+    <details><summary>What's the difference between free and Pro?</summary><p>The free version exports the first 20 requirements. <a href="https://payhip.com/b/tJwPk">RFP Shredder Pro</a> ($19, one-time) exports every requirement and adds draft clarification questions, a Word response outline, and Bid Desk and Grant Desk exports for Notion. Pro runs as a file on your own computer.</p></details>
+    <details><summary>Should we bid at all?</summary><p>Shred the RFP, then score it with the free <a href="../">go/no-go calculator</a> before you commit writing time.</p></details>
   </div>
 
   <div class="card cta">
