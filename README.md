@@ -28,6 +28,10 @@ Everything runs in your browser. Nothing is stored or sent anywhere.
 
 [**Bid Desk: RFP Response OS for Notion**](https://payhip.com/b/Pj1HV) builds this scorecard into a complete bid workflow: pipeline, compliance matrix, reusable answer library, and Notion AI skills that shred RFPs and draft first responses.
 
+Writing grant applications instead? [**Grant Desk: Grant Application OS**](https://payhip.com/b/oZLa4) does the same for nonprofits: apply/skip scoring, a requirements checklist for every call for proposals, reusable boilerplate, and report deadlines.
+
+Need ready-made answers? The [**RFP Answer Library pack**](https://payhip.com/b/vY87t) has 50 editable answers to common security, company, delivery and pricing questions.
+
 ## License
 
 MIT. Use it, fork it, embed it in your bid process.
