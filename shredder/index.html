@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RFP Shredder: Turn Any RFP into a Compliance Matrix (Free)</title>
+<meta name="description" content="Paste or upload an RFP, tender or RFQ and get every requirement as a row: mandatory, scored or format, with page limits, points and evidence flagged. Export a compliance matrix for Excel, Google Sheets or Notion. Runs in your browser.">
+<meta property="og:title" content="RFP Shredder: turn any RFP into a compliance matrix">
+<meta property="og:description" content="Paste or upload an RFP and get every requirement as a row, typed and flagged. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://cvwstmn.github.io/rfp-go-no-go-calculator/shredder/og-image.jpg">
+<meta property="og:url" content="https://cvwstmn.github.io/rfp-go-no-go-calculator/shredder/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cvwstmn.github.io/rfp-go-no-go-calculator/shredder/">
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; --blue:#2563eb; --navy:#0e1628; --red:#b91c1c; --amber:#b45309; --green:#15803d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--navy); color:#f5f7fa; padding:40px 20px 34px; text-align:center; }
+  header h1 { margin:0 0 6px; font-size:clamp(26px,4.5vw,38px); letter-spacing:-.02em; }
+  header p { margin:0 auto; max-width:700px; color:#aab8ce; font-size:17px; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; background:#1e3a8a; color:#bfdbfe; padding:3px 10px; border-radius:99px; margin-bottom:12px; }
+  main { max-width:1180px; margin:-20px auto 0; padding:0 16px 48px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:18px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+  h2 { margin:0 0 10px; font-size:19px; letter-spacing:-.01em; }
+  textarea#src { width:100%; min-height:220px; border:1px solid var(--line); border-radius:10px; padding:12px; font:13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize:vertical; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  button, .btn { font:inherit; font-weight:600; border:1px solid var(--line); background:#fff; color:var(--ink); padding:9px 14px; border-radius:9px; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.primary, .btn.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .muted { color:var(--muted); font-size:13px; }
+  .stats { display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 12px; }
+  .stat { border:1px solid var(--line); border-radius:10px; padding:8px 12px; min-width:110px; background:#fff; cursor:pointer; user-select:none; }
+  .stat b { display:block; font-size:22px; line-height:1.1; }
+  .stat.on { border-color:var(--blue); box-shadow:0 0 0 2px #bfdbfe; }
+  .tablewrap { overflow:auto; max-height:70vh; border:1px solid var(--line); border-radius:10px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th { position:sticky; top:0; background:var(--navy); color:#fff; text-align:left; padding:8px; font-weight:600; z-index:1; white-space:nowrap; }
+  td { border-top:1px solid var(--line); padding:6px 8px; vertical-align:top; background:#fff; }
+  tr.off td { opacity:.4; }
+  td.req { min-width:380px; }
+  td.req div[contenteditable] { outline:none; padding:2px; border-radius:4px; }
+  td.req div[contenteditable]:focus { background:#eff6ff; }
+  td input[type=text] { width:90px; font:inherit; border:1px solid transparent; border-radius:4px; padding:2px 4px; background:transparent; }
+  td input[type=text]:focus { border-color:var(--line); background:#fff; }
+  select { font:inherit; border:1px solid var(--line); border-radius:6px; padding:2px 4px; }
+  .t-Mandatory { color:var(--red); font-weight:700; }
+  .flag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:99px; margin:2px 4px 0 0; background:#f1f5f9; color:#334155; }
+  .flag.amb { background:#fef3c7; color:#92400e; }
+  .flag.ev { background:#e0e7ff; color:#3730a3; }
+  mark { background:#fde68a; padding:0 1px; border-radius:2px; }
+  .upsell { background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 14px; margin-top:12px; font-size:14px; }
+  .criteria { font-size:14px; margin:0; padding-left:18px; }
+  #drop.drag { outline:3px dashed var(--blue); outline-offset:4px; }
+  .cta { background:linear-gradient(135deg,#0e1628,#1e3a8a); color:#f5f7fa; border:0; }
+  .cta p { color:#cbd5e1; }
+  .cta a { color:#93c5fd; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:24px; }
+  .hidden { display:none !important; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:10px 16px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">Free tool</div>
+  <h1>RFP Shredder</h1>
+  <p>Paste or upload an RFP, tender or RFQ. Get every requirement as a row, typed as mandatory, scored or format, with page limits, points and attachments flagged. Export a compliance matrix in seconds.</p>
+</header>
+<main>
+  <div class="card" id="drop">
+    <h2>1. Add the RFP</h2>
+    <textarea id="src" placeholder="Paste the RFP text here, or upload a PDF, Word (.docx) or text file below. Tip: include the instructions, scope, evaluation and contract sections."></textarea>
+    <div class="row" style="margin-top:10px">
+      <label class="btn" for="file">Upload PDF / Word / TXT</label>
+      <input type="file" id="file" accept=".pdf,.docx,.txt,.md,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+      <button id="sample">Load a sample RFP</button>
+      <button id="go" class="primary">Shred it →</button>
+      <span id="fileinfo" class="muted"></span>
+    </div>
+    <p class="muted" style="margin:10px 0 0">Everything runs in your browser. Your RFP is never uploaded or stored. PDF and Word reading uses open-source libraries loaded from a public CDN. Scanned (image-only) PDFs have no text to read: run OCR first.</p>
+  </div>
+
+  <div class="card hidden" id="results">
+    <h2>2. Review the requirements</h2>
+    <p class="muted" style="margin-top:-4px">Click a box to filter. Untick rows you don't need, fix any wording, and change the type where the shredder guessed wrong. It's a fast first pass, not a substitute for reading the RFP.</p>
+    <div class="stats" id="stats"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>✓</th><th>#</th><th>Section</th><th>Requirement</th><th>Type</th><th>Limit</th><th>Points</th><th>Flags</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+    <div id="critwrap" class="hidden" style="margin-top:14px">
+      <h2 style="font-size:16px">Evaluation criteria found</h2>
+      <ul class="criteria" id="crit"></ul>
+    </div>
+  </div>
+
+  <div class="card hidden" id="exportcard">
+    <h2>3. Export your compliance matrix</h2>
+    <div class="row">
+      <button id="csv" class="primary">Download CSV (Excel / Sheets)</button>
+      <button id="tsv">Copy rows for the Excel template</button>
+      <button id="bd">Download Bid Desk CSV (Notion)</button>
+    </div>
+    <p class="muted" style="margin:10px 0 0">The CSV has the same columns as the <a href="https://payhip.com/b/oJnQ5">free RFP Compliance Matrix template</a>. "Copy rows" puts the requirements on your clipboard: click cell B2 on the template's Compliance Matrix sheet and paste. The Bid Desk CSV merges straight into Bid Desk's Compliance Matrix database in Notion (••• → Merge with CSV).</p>
+    <div class="upsell" id="upsell"><b>Free version:</b> exports the first 20 requirements and doesn't include the Bid Desk export. <b>RFP Shredder Pro</b> ($19, one-time) exports every requirement, adds the Bid Desk (Notion) export, and runs as a file on your own computer. <a href="https://payhip.com/BidDesk"><b>Get RFP Shredder Pro →</b></a></div>
+  </div>
+
+  <div class="card cta">
+    <h2 style="color:#fff">From requirements to a winning response</h2>
+    <p>The shredder gives you the list. <b>Bid Desk</b> runs the rest of the bid in Notion: a pipeline with go/no-go scoring, a compliance matrix linked to every bid, a reusable answer library that flags stale content, and Notion AI skills that draft first answers from your approved content.</p>
+    <a class="btn primary" href="https://payhip.com/b/Pj1HV" style="background:#60a5fa;border-color:#60a5fa;color:#0e1628">See Bid Desk →</a>
+    <p style="margin:12px 0 0;font-size:14px">Free tools: <a href="../">RFP go/no-go calculator</a> · <a href="../rfp-compliance-matrix-guide.html">compliance matrix guide</a> · <a href="../bid-no-bid-decision-matrix.html">bid/no-bid guide</a></p>
+  </div>
+</main>
+<footer>RFP Shredder by <a href="https://payhip.com/BidDesk">Bid Desk</a>. Results are a starting point: always check the RFP itself before you submit.</footer>
+<div id="toast"></div>
+
+<script>
+const PRO = false;
+const FREE_LIMIT = 20;
+const BUY_URL = "https://payhip.com/BidDesk";
+const SAMPLE = "REQUEST FOR PROPOSALS\nWebsite Redesign and Content Management Services\nRFP No. 2027-014 (fictional sample for demonstration)\n\nSECTION 1 - INTRODUCTION\n1.1 Purpose\nThe Riverside Parks Authority (the Authority) is seeking proposals from qualified firms to redesign its public website and migrate it to a modern content management system.\n1.2 Schedule\nQuestions about this RFP must be submitted in writing by email no later than January 8, 2027 at 5:00 PM.\nProposals must be received no later than January 29, 2027 at 2:00 PM. Late proposals will not be considered.\nThe Authority will publish answers to all questions as an addendum.\n\nSECTION 2 - MINIMUM QUALIFICATIONS\n2.1 The Proposer must have completed at least three (3) website projects for public-sector clients in the last five years.\n2.2 The Proposer shall hold general liability insurance of at least $1,000,000 and must provide a certificate of insurance with the proposal.\n2.3 Proposers that do not meet all minimum qualifications will be deemed non-responsive and rejected.\n\nSECTION 3 - SCOPE OF WORK\n3.1 The Contractor shall conduct a discovery phase, including stakeholder interviews and an audit of existing content.\n3.2 The new website must meet WCAG 2.1 Level AA accessibility standards.\n3.3 The Contractor shall migrate approximately 400 pages of existing content and redirect legacy URLs.\n3.4 The CMS should allow non-technical staff to publish updates without vendor support.\n3.5 The Contractor will provide training for up to 15 Authority staff and maintain the site for 12 months after launch as needed.\nThe Authority will provide access to its current hosting environment.\n\nSECTION 4 - PROPOSAL CONTENT\nEach proposal must include the following:\na) A cover letter signed by an authorized representative of the firm.\nb) A description of your approach and methodology for discovery, design and migration (maximum 5 pages).\nc) Resumes of key staff who will be assigned to the project.\nd) Three references from public-sector clients, including contact name, email and phone number.\ne) A detailed project schedule with milestones.\nf) A fixed-fee cost proposal, itemized by phase, submitted in a separate file.\nDescribe how your team will ensure the site remains accessible after launch. Responses should not exceed 500 words.\nProvide examples of at least two similar projects, with links to the live sites.\n\nSECTION 5 - SUBMISSION REQUIREMENTS\n5.1 Proposals must be submitted as a single PDF through the Authority's procurement portal.\n5.2 The technical proposal shall not exceed twenty (20) pages, excluding resumes and the cost proposal, in 11-point font with one-inch margins.\n5.3 File names must include the Proposer's company name.\n\nSECTION 6 - EVALUATION CRITERIA\nProposals will be evaluated on the following criteria:\nApproach and methodology (35 points)\nRelevant experience and references (25 points)\nQualifications of key staff (15 points)\nCost (25 points)\nThe Authority reserves the right to reject any or all proposals.\nPage 4 of 4\n";
+
+// ---------- patterns ----------
+const STRONG = /\b(must|shall|is required to|are required to|required to|will be required|is mandatory|are mandatory|mandatory)\b/i;
+const SOFT = /\b(should|is expected to|are expected to|needs? to|is to be|are to be)\b/i;
+const IMPER = /^(?:please\s+)?(provide|describe|submit|include|explain|demonstrate|confirm|identify|list|detail|outline|attach|complete|state|specify|indicate|propose|discuss|summari[sz]e|furnish|sign|certify|disclose|enclose|address)\b/i;
+const BUYER = /^(?:the\s+)?(city|county|state|agency|department|owner|buyer|purchaser|district|authority|commission|board|government|university|college|issuer|client|evaluation committee|committee|[A-Z]{2,6})\s+(will|shall|may|reserves|intends|does not|is not|has)\b/i;
+const BIDWILL = /\b(the\s+)?(proposer|offeror|bidder|respondent|vendor|supplier|contractor|consultant|firm|applicant|successful (proposer|bidder|offeror|vendor))\s+will\b/i;
+const BIDDER = /\b(proposer|offeror|bidder|respondent|vendor|supplier|contractor|consultant|firm|applicant|you|your)\b/i;
+const DQ = /\b(will be (rejected|disqualified|deemed non-?responsive)|deemed non-?responsive|shall be rejected|will not be (considered|evaluated|accepted|opened)|pass\/fail|minimum qualifications?|grounds for (rejection|disqualification))\b/i;
+const FORMAT = /\b(page limit|not exceed .{0,20}pages?|pages?,? excluding|font|point size|\d+-point|margins?|single[- ]spaced|double[- ]spaced|\.?pdf\b|file names?|file format|copies|binder|sealed|envelope|labell?ed|procurement portal|submitted (electronically|through|via|by email|to)|delivered to|no later than|deadline|separate file|cover letter signed|signed by)\b/i;
+const SCORED = /\b(describe|description|explain|demonstrate|discuss|approach|methodology|narrative|experience|qualifications|examples?|strategy|understanding|how (your|the) (team|firm|company)|work plan|project schedule|references?)\b/i;
+const AMBIG = /\b(as needed|as appropriate|as required|etc\.?|tbd|to be determined|may be required|reasonable|industry[- ]standard|best efforts|sufficient|adequate|approximately|up to)\b/i;
+const EVID = /\b(attach(?:ed|ment)?s?|certificates? of [a-z]+|certificates?|certifications?|copy of|copies of|résumés?|resumes?|cvs?|references?|letters? of [a-z]+|licen[cs]es?|insurance|bonds?|financial statements?|audited|w-9|affidavit|proof of|signed)\b/i;
+const LIMIT = /(?:\b[a-z]+\s+\()?(\d[\d,]*)\)?\s*(words?|characters?|pages?)\b/i;
+const POINTS = /\(?\b(\d{1,3})\s*(points?|pts|%|percent)\b\)?/i;
+const ABBR = /\b(e\.g|i\.e|etc|No|Nos|Sec|Secs|Inc|Ltd|Co|Corp|vs|approx|min|max|Mr|Ms|Mrs|Dr|St|U\.S|a\.m|p\.m|Fig|Ref|para|Art)\.$/i;
+const LISTITEM = /^\s*(?:[•\-–—*▪●○◦]|\(?[a-z]{1,3}[.)]|\(?\d{1,2}[)]|\([ivx]{1,5}\)|[ivx]{1,5}[.)])\s+/i;
+const NUMLINE = /^\s*(?:(section|article|part|exhibit|attachment|appendix|item|question|q)\s*)?([A-Z]?\d+(?:\.\d+){0,5}|[IVX]{1,6})(?:[.)]|\s*[-–:])?\s+(.+)$/i;
+
+let rows = [], criteria = [], filter = null;
+
+function cleanLines(text) {
+  let lines = text.replace(/\r/g, "").replace(/ /g, " ").replace(/[ \t]+/g, " ").split("\n").map(l => l.trim());
+  const counts = {};
+  lines.forEach(l => { if (l && l.length < 80) counts[l] = (counts[l] || 0) + 1; });
+  return lines.filter(l => !/^page \d+( of \d+)?$/i.test(l) && !/^\d+$/.test(l) && !(counts[l] >= 4 && !STRONG.test(l)));
+}
+function isHeadingText(t) {
+  const words = t.split(/\s+/).length;
+  if (/[.;:]$/.test(t) || words > 12) return false;
+  if (STRONG.test(t) || SOFT.test(t) || IMPER.test(t)) return false;
+  return true;
+}
+function splitSentences(p) {
+  const parts = p.split(/(?<=[.!?])\s+(?=[A-Z0-9(“"‘'])/);
+  const out = []; let buf = "";
+  for (const part of parts) { buf = buf ? buf + " " + part : part; if (ABBR.test(buf)) continue; out.push(buf.trim()); buf = ""; }
+  if (buf.trim()) out.push(buf.trim());
+  return out;
+}
+function units(text) {
+  const lines = cleanLines(text);
+  const out = []; let section = "", cur = null, lastLead = "";
+  const flush = () => { if (cur && cur.text.trim()) out.push(cur); cur = null; };
+  for (const line of lines) {
+    if (!line) { flush(); continue; }
+    const n = line.match(NUMLINE);
+    const isList = LISTITEM.test(line);
+    if (!isList && n && isHeadingText(n[3])) { flush(); section = n[2]; lastLead = ""; continue; }
+    if (!n && !isList && isHeadingText(line) && (line === line.toUpperCase() && /[A-Z]/.test(line))) { flush(); continue; }
+    if (!isList && n && !isHeadingText(n[3]) && /^\d/.test(n[2]) && n[2].includes(".")) { flush(); cur = { ref: n[2], text: n[3], list: false }; continue; }
+    if (isList) {
+      flush();
+      cur = { ref: section, text: line.replace(LISTITEM, ""), list: true, lead: lastLead, marker: (line.match(LISTITEM) || [""])[0].trim() };
+      continue;
+    }
+    if (POINTS.test(line) && line.split(/\s+/).length <= 12 && !STRONG.test(line) && !IMPER.test(line)) { flush(); out.push({ ref: section, text: line, list: false, crit: true }); continue; }
+    if (cur && (!/[.!?:]$/.test(cur.text) || /^[a-z(]/.test(line))) { cur.text += " " + line; continue; }
+    flush(); cur = { ref: section, text: line, list: false };
+    if (/:$/.test(line)) lastLead = line; else lastLead = "";
+  }
+  flush();
+  // lead-in carries to list items
+  let lead = "";
+  for (const u of out) { if (!u.list) lead = /:$/.test(u.text) ? u.text : ""; else if (!u.lead) u.lead = lead; }
+  return out;
+}
+function classify(s, fullText) {
+  if (DQ.test(s)) return "Mandatory";
+  if (FORMAT.test(s) && !/\b(describe|explain|demonstrate|discuss|approach)\b/i.test(s)) return "Format";
+  if (SCORED.test(s)) return STRONG.test(s) && /\b(at least|minimum|hold|have completed|licensed|certified)\b/i.test(s) ? "Mandatory" : "Scored";
+  if (STRONG.test(s) || BIDWILL.test(s)) return "Mandatory";
+  return "Scored";
+}
+function shred(text) {
+  const us = units(text);
+  const seen = new Set(); const out = []; const crit = [];
+  for (const u of us) {
+    // evaluation criteria lines: short, with points/percent, no verb
+    if (u.crit || (POINTS.test(u.text) && u.text.split(/\s+/).length <= 12 && !STRONG.test(u.text) && !IMPER.test(u.text))) { crit.push(u.text); continue; }
+    const sentences = u.list ? [u.text] : splitSentences(u.text);
+    for (let s of sentences) {
+      s = s.trim(); if (s.length < 12) continue;
+      if (/:$/.test(s) && !u.list) continue;
+      let isReq = STRONG.test(s) || SOFT.test(s) || IMPER.test(s) || DQ.test(s) || BIDWILL.test(s);
+      if (u.list && u.lead && (STRONG.test(u.lead) || IMPER.test(u.lead) || /\binclude|following\b/i.test(u.lead))) isReq = true;
+      if (!isReq) continue;
+      if (BUYER.test(s) && !BIDDER.test(s.split(/\b(will|shall|may|reserves)\b/i)[0])) continue;
+      if (/\breserves the right\b/i.test(s)) continue;
+      if (out.length && /^(responses?|answers?|this (section|response|answer)|your (response|answer))\b/i.test(s) && LIMIT.test(s) && s.split(/\s+/).length <= 14) { const lm = s.match(LIMIT); out[out.length - 1].limit = lm[1].replace(/,/g, "") + " " + lm[2].toLowerCase(); continue; }
+      const key = s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (seen.has(key)) continue; seen.add(key);
+      const full = u.list && u.lead ? u.lead.replace(/\s*:$/, "") + ": " + s : s;
+      const lim = s.match(LIMIT); const pts = s.match(POINTS); const ev = s.match(EVID);
+      const type = classify(u.list && u.lead && !STRONG.test(s) && !IMPER.test(s) ? full : s);
+      out.push({
+        on: true, ref: (u.ref || "") + (u.list && u.marker ? " " + u.marker.replace(/[()]/g, "").replace(/[.]$/, "") + ")" : ""),
+        text: s, full, type,
+        limit: lim && /exceed|maximum|max\.?|no more than|limit|up to|not to exceed|should not|must not|shall not/i.test(s) ? lim[1].replace(/,/g, "") + " " + lim[2].toLowerCase() : "",
+        points: pts ? pts[1] + (/%|percent/i.test(pts[2]) ? "%" : "") : "",
+        evidence: ev ? ev[1].toLowerCase() : "",
+        amb: (s.match(AMBIG) || [])[0] || "",
+        soft: !STRONG.test(s) && SOFT.test(s)
+      });
+    }
+  }
+  return { rows: out, crit };
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function hl(s) { return esc(s).replace(/\b(must|shall|required|mandatory|should|will not be considered|rejected|non-?responsive)\b/gi, "<mark>$1</mark>"); }
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2600); }
+function counts() {
+  const c = { All: rows.length, Mandatory: 0, Scored: 0, Format: 0, Clarification: 0, Limits: 0, Evidence: 0, Ambiguous: 0 };
+  rows.forEach(r => { c[r.type] = (c[r.type] || 0) + 1; if (r.limit) c.Limits++; if (r.evidence) c.Evidence++; if (r.amb || r.soft) c.Ambiguous++; });
+  return c;
+}
+function match(r) {
+  if (!filter || filter === "All") return true;
+  if (filter === "Limits") return !!r.limit; if (filter === "Evidence") return !!r.evidence; if (filter === "Ambiguous") return !!(r.amb || r.soft);
+  return r.type === filter;
+}
+function render() {
+  const c = counts();
+  $("stats").innerHTML = Object.entries(c).map(([k, v]) => `<div class="stat ${filter === k || (!filter && k === "All") ? "on" : ""}" data-k="${k}"><b>${v}</b>${k === "All" ? "Requirements" : k === "Limits" ? "With limits" : k === "Evidence" ? "Need evidence" : k === "Ambiguous" ? "Ask / clarify?" : k}</div>`).join("");
+  const tb = $("tbody"); tb.innerHTML = "";
+  rows.forEach((r, i) => {
+    if (!match(r)) return;
+    const tr = document.createElement("tr"); if (!r.on) tr.className = "off";
+    const flags = [r.evidence ? `<span class="flag ev">evidence: ${esc(r.evidence)}</span>` : "", r.amb ? `<span class="flag amb">vague: "${esc(r.amb)}"</span>` : "", r.soft ? `<span class="flag amb">"should": optional?</span>` : ""].join("");
+    tr.innerHTML = `<td><input type="checkbox" ${r.on ? "checked" : ""} data-i="${i}" data-f="on"></td><td>${i + 1}</td>
+      <td><input type="text" value="${esc(r.ref)}" data-i="${i}" data-f="ref"></td>
+      <td class="req"><div contenteditable="true" data-i="${i}" data-f="full">${hl(r.full)}</div></td>
+      <td><select data-i="${i}" data-f="type" class="t-${r.type}">${["Mandatory", "Scored", "Format", "Clarification"].map(t => `<option ${t === r.type ? "selected" : ""}>${t}</option>`).join("")}</select></td>
+      <td><input type="text" value="${esc(r.limit)}" data-i="${i}" data-f="limit"></td>
+      <td><input type="text" value="${esc(r.points)}" data-i="${i}" data-f="points" style="width:50px"></td>
+      <td>${flags}</td>`;
+    tb.appendChild(tr);
+  });
+  $("critwrap").classList.toggle("hidden", !criteria.length);
+  $("crit").innerHTML = criteria.map(c => `<li>${esc(c)}</li>`).join("");
+}
+document.addEventListener("click", e => { const s = e.target.closest(".stat"); if (s) { filter = s.dataset.k; render(); } });
+document.addEventListener("change", e => {
+  const el = e.target; if (el.dataset.i === undefined) return; const r = rows[+el.dataset.i];
+  if (el.dataset.f === "on") { r.on = el.checked; el.closest("tr").classList.toggle("off", !r.on); }
+  else { r[el.dataset.f] = el.value; if (el.dataset.f === "type") { el.className = "t-" + el.value; render(); } }
+});
+document.addEventListener("input", e => { const el = e.target; if (el.isContentEditable && el.dataset.i !== undefined) rows[+el.dataset.i].full = el.innerText.trim(); });
+
+function run() {
+  const t = $("src").value.trim(); if (!t) { toast("Paste or upload an RFP first."); return; }
+  const r = shred(t); rows = r.rows; criteria = r.crit; filter = null;
+  ["results", "exportcard"].forEach(id => $(id).classList.remove("hidden"));
+  render(); $("results").scrollIntoView({ behavior: "smooth" });
+  toast(`${rows.length} requirements found`);
+}
+$("go").onclick = run;
+$("sample").onclick = () => { $("src").value = SAMPLE; $("fileinfo").textContent = "Sample RFP loaded (fictional)."; run(); };
+
+// ---------- files ----------
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("Could not load " + src)); document.head.appendChild(s); }); }
+async function readPdf(buf) {
+  if (!window.pdfjsLib) {
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise; let text = "";
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent(); let lastY = null;
+    for (const it of tc.items) {
+      const y = it.transform ? Math.round(it.transform[5]) : null;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !text.endsWith("\n")) text += "\n";
+      text += it.str; if (it.hasEOL) text += "\n"; lastY = y;
+    }
+    text += "\n\n";
+    $("fileinfo").textContent = `Reading page ${p} of ${pdf.numPages}…`;
+  }
+  return text;
+}
+async function readDocx(buf) {
+  if (!window.mammoth) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
+  return (await mammoth.extractRawText({ arrayBuffer: buf })).value;
+}
+async function handleFile(f) {
+  if (!f) return; $("fileinfo").textContent = "Reading " + f.name + "…";
+  try {
+    const buf = await f.arrayBuffer(); let text;
+    if (/\.pdf$/i.test(f.name)) text = await readPdf(buf);
+    else if (/\.docx$/i.test(f.name)) text = await readDocx(buf);
+    else text = new TextDecoder().decode(buf);
+    if (!text.trim()) throw new Error("No text found. If this is a scanned PDF, run OCR first.");
+    $("src").value = text; $("fileinfo").textContent = `${f.name}: ${text.split(/\s+/).length.toLocaleString()} words read.`; run();
+  } catch (err) { $("fileinfo").textContent = "Couldn't read that file: " + err.message; }
+}
+$("file").onchange = e => handleFile(e.target.files[0]);
+const drop = $("drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("drag"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("drag"); handleFile(e.dataTransfer.files[0]); });
+
+// ---------- export ----------
+function picked() { const p = rows.filter(r => r.on); return PRO ? p : p.slice(0, FREE_LIMIT); }
+function capNote(n) { const total = rows.filter(r => r.on).length; if (!PRO && total > FREE_LIMIT) toast(`Free version exported ${FREE_LIMIT} of ${total}. Pro exports them all.`); else toast(`Exported ${n} requirements`); }
+function csvCell(v) { v = String(v ?? ""); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function matrixRows(p) { return p.map(r => [r.ref, r.full, r.type, "", "Not started", "", "TBC", r.evidence, r.limit, [r.points ? r.points + " points" : "", r.amb ? `Vague wording ("${r.amb}"): consider a clarification question.` : "", r.soft ? 'Uses "should": confirm whether it is required.' : ""].filter(Boolean).join(" ")]); }
+$("csv").onclick = () => {
+  const p = picked(); if (!p.length) return toast("Nothing selected.");
+  const head = ["RFP Section / Page", "Requirement (exact wording)", "Type", "Owner", "Status", "Response Location", "Compliant?", "Evidence / Attachment Needed", "Word or Page Limit", "Notes / Risk"];
+  download("compliance-matrix.csv", [head, ...matrixRows(p)].map(r => r.map(csvCell).join(",")).join("\r\n")); capNote(p.length);
+};
+$("tsv").onclick = async () => {
+  const p = picked(); if (!p.length) return toast("Nothing selected.");
+  const txt = matrixRows(p).map(r => r.map(v => String(v).replace(/[\t\n]+/g, " ")).join("\t")).join("\n");
+  try { await navigator.clipboard.writeText(txt); capNote(p.length); } catch (e) { toast("Your browser blocked the clipboard. Use the CSV download instead."); }
+};
+$("bd").onclick = () => {
+  if (!PRO) { toast("The Bid Desk export is part of RFP Shredder Pro."); $("upsell").scrollIntoView({ behavior: "smooth" }); return; }
+  const p = picked(); if (!p.length) return toast("Nothing selected.");
+  const map = { Format: "Format / Submission", Clarification: "Clarification needed" };
+  const head = ["Requirement", "Section Ref", "Type", "Response Status", "Limit", "Weight", "Evidence Required", "Risk", "Notes"];
+  const body = p.map(r => [r.full, r.ref, map[r.type] || r.type, "Not started", r.limit, (r.points || "").replace("%", ""), r.evidence ? "Yes" : "No", "No", r.amb ? `Vague wording ("${r.amb}")` : (r.soft ? 'Uses "should"' : "")]);
+  download("bid-desk-compliance-matrix.csv", [head, ...body].map(r => r.map(csvCell).join(",")).join("\r\n")); toast(`Exported ${p.length} requirements for Bid Desk`);
+};
+</script>
+</body>
+</html>
