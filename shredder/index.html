@@ -345,6 +345,7 @@ function run() {
   const r = shred(t); rows = r.rows; criteria = r.crit; filter = null;
   ["results", "exportcard"].forEach(id => $(id).classList.remove("hidden"));
   render(); $("results").scrollIntoView({ behavior: "smooth" });
+  if (!PRO) { const u = $("upsell"); if (!u.dataset.base) u.dataset.base = u.innerHTML; u.innerHTML = (rows.length > FREE_LIMIT ? `<p style="margin:0 0 6px"><b>This RFP has ${rows.length} requirements.</b> The free version exports the first ${FREE_LIMIT}; Pro exports all ${rows.length}.</p>` : "") + u.dataset.base; }
   toast(`${rows.length} requirements found`);
 }
 $("go").onclick = run;
