@@ -167,7 +167,7 @@ const BIDDER = /\b(proposer|offeror|bidder|respondent|vendor|supplier|contractor
 const DQ = /\b(will be (rejected|disqualified|deemed non-?responsive)|deemed non-?responsive|shall be rejected|will not be (considered|evaluated|accepted|opened)|pass\/fail|minimum qualifications?|grounds for (rejection|disqualification))\b/i;
 const FORMAT = /\b(page limit|not exceed .{0,20}pages?|(no|not) more than \w+ pages?|pages?,? excluding|font|point size|\d+-point|margins?|single[- ]spaced|double[- ]spaced|\.?pdf\b|file names?|file format|copies|binder|sealed|envelope|labell?ed|procurement portal|submitted (electronically|through|via|by email|to)|delivered to|no later than|deadline|separate file|cover letter signed|signed by)\b/i;
 const SCORED = /\b(describe|description|explain|demonstrate|discuss|approach|methodology|narrative|experience|qualifications|examples?|strategy|understanding|how (your|the) (team|firm|company)|work plan|project schedule|references?)\b/i;
-const DANGLING = /\b(with|in|of|to|the|a|an|and|or|per|under|at|by|for|from|within|accordance|than|that|shall|must|will|is|are|be|this|these|its|their|Section|Sections|see|See)$/;
+const DANGLING = /\b(with|in|of|to|the|a|an|and|or|per|under|at|by|for|from|within|accordance|than|that|shall|must|will|is|are|be|this|these|its|their|Section|Sections|see|See|paragraph|paragraphs|subparagraph|clause|provision)$/;
 const AMBIG = /\b(as needed|as appropriate|as required|etc\.?|tbd|to be determined|may be required|reasonable|industry[- ]standard|best efforts|sufficient|adequate|approximately|up to)\b/i;
 const EVID = /\b(attach(?:ed)?(?= (?:a|an|the|your|copies|proof|documentation|evidence)\b)|as an attachment|certificates? of [a-z]+|certificates?|certifications?|copy of|copies of|résumés?|resumes?|cvs?|references?|letters? of [a-z]+|licen[cs]es?|insurance|bonds?|financial statements?|audited|w-9|affidavit|proof of|signed by|must be signed|be signed)\b/i;
 const NUMWORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, fifty: 50 };
@@ -207,7 +207,37 @@ function markerType(m) { m = (m || "").replace(/[().\s]/g, ""); if (/^[•▪●
 function units(text) {
   const lines = cleanLines(text);
   const out = []; let section = "", sub = "", subRef = "", cur = null, lead = "", child = null, qsub = "";
-  const ref = m => section + (subRef ? "." + subRef : "") + (m && /[a-z0-9]/i.test(m) && m !== "o" ? " " + m.replace(/[().\s]/g, "") + ")" : "");
+  // FAR-style documents number paragraphs (a)(1)(i)(A); keep the full path as the reference
+  const farMode = lines.filter(l => /^\([a-z]\)\s/.test(l)).length >= 3 && lines.filter(l => /^\(\d{1,2}\)\s/.test(l)).length >= 3;
+  let para = [];
+  const romanVal = s => { const v = { i: 1, v: 5, x: 10 }; let n = 0; for (let k = 0; k < s.length; k++) { const a = v[s[k]], b = v[s[k + 1]] || 0; n += a < b ? -a : a; } return n; };
+  const kind = x => /^\d+$/.test(x) ? "num" : /^[A-Z]{1,2}$/.test(x) ? "upper" : /^[ivx]+$/.test(x) ? "roman" : "lower";
+  const succ = (prev, x, k) => k === "num" ? +x === +prev + 1 : k === "roman" ? romanVal(x) === romanVal(prev) + 1 : x.length === 1 && prev.length === 1 && x.charCodeAt(0) === prev.charCodeAt(0) + 1;
+  const kindAt = lv => ({ 1: "lower", 2: "num", 3: "roman", 4: "upper", 5: "num", 6: "roman" })[lv];
+  const farLevel = (x, rest) => {
+    const head = rest && /^[A-Z]/.test(rest) && !/(;|,|\band|\bor)\s*$/i.test(rest) && isHeadingText(rest.replace(/[:.]$/, "")) && rest.split(/\s+/).length <= 10;
+    const deepest = para.length ? para[para.length - 1] : null;
+    const at = lv => para.find(q => q.lv === lv);
+    if (/^\d+$/.test(x)) {
+      // a numbered list inside an (A)-level paragraph: (A)(1), (A)(2)...
+      if (!head && deepest && deepest.lv >= 4 && x === "1") return 5;
+      if (!head && at(5) && +x > +at(5).l && +x <= +at(5).l + 2) return 5;
+      return 2;
+    }
+    if (/^[A-Z]{1,2}$/.test(x)) return 4;
+    if (/^[ivx]{1,5}$/.test(x)) {
+      const p1 = at(1);
+      if (x.length === 1 && p1 && succ(p1.l, x, "lower") && (head || !at(2))) return 1;
+      return at(2) ? 3 : 1;
+    }
+    return /^[a-z]{1,2}$/.test(x) ? 1 : 0;
+  };
+  const paraPath = () => para.map(q => "(" + q.l + ")").join("");
+  const ref = m => {
+    const base = section + (subRef ? "." + subRef : "");
+    if (farMode && para.length) return (base ? base + " " : "") + paraPath();
+    return base + (m && /[a-z0-9]/i.test(m) && m !== "o" ? " " + m.replace(/[().\s]/g, "") + ")" : "");
+  };
   const flush = () => {
     if (cur && cur.text.trim()) {
       out.push(cur);
@@ -225,14 +255,15 @@ function units(text) {
       flush(); continue;
     }
     if (cur && !cur.list && DANGLING.test(cur.text) && !LISTITEM.test(line)) { cur.text += " " + line; continue; }
+    if (cur && DANGLING.test(cur.text) && /^\(?[a-zA-Z0-9]{1,5}\)\s+[a-z]/.test(line)) { cur.text += " " + line; continue; }
     const n = line.match(NUMLINE);
     const isList = LISTITEM.test(line);
-    const letter = line.match(/^\(?([A-Z])[.)]\s+(.{2,70})$/);
+    const letter = (farMode && /^\(/.test(line)) ? null : line.match(/^\(?([A-Z])[.)]\s+(.{2,70})$/);
     if (/^(factor|sub-?factor|criterion|evaluation criterion)\s+\d+/i.test(line) && !STRONG.test(line)) { flush(); out.push({ ref: ref(), text: line, list: false, crit: true }); continue; }
-    const oddNum = n && (/\.\d{3}/.test(n[2]) || /^\d{3,}$/.test(n[2]) || (/^\d+$/.test(n[2]) && /^[A-Z]\.\d/.test(section)) || /^\s*-{2,}|^\s*-\d/.test(line.slice(line.indexOf(n[2]) + n[2].length)));
+    const oddNum = n && ((farMode && /^\d+$/.test(n[2])) || /\.\d{3}/.test(n[2]) || /^\d{3,}$/.test(n[2]) || (/^\d+$/.test(n[2]) && /^[A-Z]\.\d/.test(section)) || /^\s*-{2,}|^\s*-\d/.test(line.slice(line.indexOf(n[2]) + n[2].length)));
     const nextLetter = /^[A-Z]$/.test(subRef) ? String.fromCharCode(subRef.charCodeAt(0) + 1) : "";
     const romanHead = n && /^[IVX]{1,6}$/.test(n[2]) && /^[IVX]{1,6}\.\s/.test(line) && /^[A-Z]/.test(n[3]) && n[2] !== nextLetter;
-    if ((!isList || romanHead) && n && !oddNum && isHeadingText(n[3])) { flush(); section = n[2]; sub = ""; subRef = ""; lead = ""; child = null; continue; }
+    if ((!isList || romanHead) && n && !oddNum && isHeadingText(n[3])) { flush(); section = n[2]; sub = ""; subRef = ""; lead = ""; child = null; para = []; continue; }
     if (letter && isHeadingText(letter[2]) && letter[2].split(/\s+/).length <= 8) {
       flush(); subRef = letter[1]; sub = letter[2]; child = null;
       if (lead) out.push({ ref: ref(), text: letter[2], list: true, lead, sub: "", subhead: true });
@@ -244,9 +275,11 @@ function units(text) {
     if (isList) {
       flush();
       const m = (line.match(LISTITEM) || [""])[0].trim();
+      const fm = farMode && (m.match(/^\(([a-zA-Z0-9]{1,5})\)$/) || (para.some(q => q.lv >= 2) && m.match(/^([ivx]{1,5})\.$/)));
+      if (fm) { const rest = line.replace(LISTITEM, ""); const lv = farLevel(fm[1], lines[i + 1] ? "" : rest); if (lv) para = para.filter(q => q.lv < lv).concat({ lv, l: fm[1] }); }
       let ctxLead = lead;
       if (child && markerType(m) !== child.mt) ctxLead = child.text; else child = null;
-      cur = { ref: ref(m), text: line.replace(LISTITEM, ""), list: true, lead: ctxLead, sub: child && ctxLead === child.text ? "" : sub, marker: m, isChild: !!(child && ctxLead === child.text), outer: lead };
+      cur = { ref: ref(m), text: line.replace(LISTITEM, ""), list: true, lead: ctxLead, sub: (child && ctxLead === child.text) || fm ? "" : sub, marker: m, isChild: !!(child && ctxLead === child.text), outer: lead };
       continue;
     }
     if (cur && !cur.list && /:$/.test(cur.text) && !isList) flush();
