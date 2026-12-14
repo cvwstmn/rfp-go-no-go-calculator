@@ -176,7 +176,7 @@ const RANGE = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fi
 function limitText(m) { const n = NUMWORDS[m[1].toLowerCase()] || m[1].replace(/,/g, ""); let unit = m[2].toLowerCase(); if (+n === 1) unit = unit.replace(/s$/, ""); else if (!/s$/.test(unit)) unit += "s"; return n + " " + unit; }
 const POINTS = /\(?\b(\d{1,3})\s*(points?|pts|%|percent)\b\)?/i;
 const ABBR = /\b(e\.g|i\.e|etc|No|Nos|Sec|Secs|Inc|Ltd|Co|Corp|vs|approx|min|max|Mr|Ms|Mrs|Dr|St|U\.S|a\.m|p\.m|Fig|Ref|para|Art)\.$/i;
-const LISTITEM = /^\s*(?:[•\-–—*▪●○◦☐☑□■✓✔➢►]|o(?=\s)|\(?[a-z]{1,3}[.)]|\(?\d{1,2}[)]|\([ivx]{1,5}\)|[ivx]{1,5}[.)])\s+/i;
+const LISTITEM = /^\s*(?:[•\-–—*▪●○◦☐☑□■✓✔➢►\uF0B7\uF0A7\uF0A8\uF0D8\uF0FC\uF076\u2023\u2043\u2219]|o(?=\s)|\(?[a-z]{1,3}[.)]|\(?\d{1,2}[)]|\([ivx]{1,5}\)|[ivx]{1,5}[.)])\s+/i;
 const NUMLINE = /^\s*(?:(section|article|part|exhibit|attachment|appendix|item|question|q|factor|subfactor|criterion)\s*)?((?:[A-Z]{1,2}\.)?[A-Z]?\d+(?:\.\d+){0,5}|[IVX]{1,6}|[A-Z](?=\s*[-–:]))(?:[.)]|\s*[-–:])?\s+(.+)$/i;
 
 let rows = [], criteria = [], filter = null;
@@ -202,7 +202,7 @@ function splitSentences(p) {
 }
 function lastSentence(t) { const p = splitSentences(t.trim()); return (p[p.length - 1] || t).trim(); }
 function shortLead(l) { if (!l) return ""; l = lastSentence(l).replace(/\s*:$/, ""); const w = l.split(/\s+/); return w.length > 10 ? "…" + w.slice(-8).join(" ") : l; }
-function markerType(m) { m = (m || "").replace(/[().\s]/g, ""); if (/^[•▪●*]$/.test(m)) return "bullet"; if (/^[-–—]$/.test(m)) return "dash"; if (/^[○◦o]$/.test(m)) return "circle"; if (/^\d+$/.test(m)) return "num"; if (/^[ivx]+$/.test(m)) return "roman"; if (/^[A-Z]+$/.test(m)) return "UPPER"; return "lower"; }
+function markerType(m) { m = (m || "").replace(/[().\s]/g, ""); if (/^[•▪●*\uF0B7\u2219]$/.test(m)) return "bullet"; if (/^[\uF0A7\uF0A8■□]$/.test(m)) return "square"; if (/^[\uF0D8➢►\u2023]$/.test(m)) return "arrow"; if (/^[-–—]$/.test(m)) return "dash"; if (/^[○◦o]$/.test(m)) return "circle"; if (/^\d+$/.test(m)) return "num"; if (/^[ivx]+$/.test(m)) return "roman"; if (/^[A-Z]+$/.test(m)) return "UPPER"; return "lower"; }
 function units(text) {
   const lines = cleanLines(text);
   const out = []; let section = "", sub = "", subRef = "", cur = null, lead = "", child = null, qsub = "";
@@ -211,7 +211,7 @@ function units(text) {
     if (cur && cur.text.trim()) {
       out.push(cur);
       if (!cur.list) { if (/:$/.test(cur.text)) { lead = cur.text; child = null; } else if (/[.!?]$/.test(cur.text) && cur.text.split(/\s+/).length >= 6) { lead = ""; child = null; } }
-      else if (/:$/.test(cur.text)) child = { text: cur.text, mt: markerType(cur.marker) };
+      else if (!cur.isChild && (/:$/.test(cur.text) || (cur.text.split(/\s+/).length <= 8 && !/[.;,]$/.test(cur.text)))) child = { text: cur.text, mt: markerType(cur.marker) };
     }
     cur = null;
   };
@@ -240,7 +240,7 @@ function units(text) {
       const m = (line.match(LISTITEM) || [""])[0].trim();
       let ctxLead = lead;
       if (child && markerType(m) !== child.mt) ctxLead = child.text; else child = null;
-      cur = { ref: ref(m), text: line.replace(LISTITEM, ""), list: true, lead: ctxLead, sub: child && ctxLead === child.text ? "" : sub, marker: m };
+      cur = { ref: ref(m), text: line.replace(LISTITEM, ""), list: true, lead: ctxLead, sub: child && ctxLead === child.text ? "" : sub, marker: m, isChild: !!(child && ctxLead === child.text), outer: lead };
       continue;
     }
     if (cur && !cur.list && /:$/.test(cur.text) && !isList) flush();
@@ -283,7 +283,8 @@ function shred(text) {
       s = s.trim(); if (s.length < (u.list && u.lead ? 4 : 12)) continue;
       if (/:$/.test(s) && !u.list) continue;
       let isReq = STRONG.test(s) || SOFT.test(s) || IMPER.test(s) || DQ.test(s) || BIDWILL.test(s);
-      if (u.list && u.lead && (STRONG.test(u.lead) || SOFT.test(u.lead) || IMPER.test(u.lead) || /\b(include|following|minimum|at least|required|requirements|checklist|submit|materials)\b/i.test(u.lead))) isReq = true;
+      const reqLead = l => l && (STRONG.test(l) || SOFT.test(l) || IMPER.test(l) || /\b(include|following|minimum|at least|required|requirements|checklist|submit|materials)\b/i.test(l));
+      if (u.list && (reqLead(u.lead) || (u.isChild && reqLead(u.outer)))) isReq = true;
       if (u.list && /^[☐☑□✓✔]$/.test(u.marker || "")) isReq = true;
       if (!isReq) continue;
       if (!IMPER.test(s) && !(u.list && u.lead) && (BUYER.test(s) || ACRONYM_BUYER.test(s) || buyerSubject(s))) continue;
@@ -296,7 +297,8 @@ function shred(text) {
       let type = u.subhead ? "Mandatory" : classify(s);
       const isCheck = u.list && /^[☐☑□✓✔]$/.test(u.marker || "");
       if (isCheck && type === "Scored" && !SCORED.test(s) && !IMPER.test(s)) type = "Mandatory";
-      if (u.list && u.lead && type === "Scored" && !SCORED.test(s) && !IMPER.test(s) && (STRONG.test(u.lead) || /\bminimum\b/i.test(u.lead))) type = "Mandatory";
+      const strongLead = l => l && (STRONG.test(l) || /\bminimum\b/i.test(l));
+      if (u.list && type === "Scored" && !SCORED.test(s) && !IMPER.test(s) && (strongLead(u.lead) || (u.isChild && strongLead(u.outer)))) type = "Mandatory";
       out.push({
         on: true, ref: u.ref || "",
         text: s, full, type,
@@ -376,16 +378,33 @@ async function readPdf(buf) {
   }
   const pdf = await pdfjsLib.getDocument({ data: buf }).promise; let text = "";
   for (let p = 1; p <= pdf.numPages; p++) {
-    const tc = await (await pdf.getPage(p)).getTextContent(); let lastY = null;
-    for (const it of tc.items) {
-      const y = it.transform ? Math.round(it.transform[5]) : null;
-      if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !text.endsWith("\n")) text += "\n";
-      text += it.str; if (it.hasEOL) text += "\n"; lastY = y;
-    }
-    text += "\n\n";
+    const tc = await (await pdf.getPage(p)).getTextContent();
+    text += pdfPageText(tc.items) + "\n\n";
     $("fileinfo").textContent = `Reading page ${p} of ${pdf.numPages}…`;
   }
   return text;
+}
+// Rebuild a page's lines from text positions. A normal line gap means the line wraps;
+// a bigger gap (or a jump up the page, such as a new column) starts a new paragraph.
+function pdfPageText(items) {
+  const lines = []; let cur = null;
+  for (const it of items) {
+    const y = it.transform ? it.transform[5] : null;
+    if (!cur || (y !== null && cur.y !== null && Math.abs(y - cur.y) > 2)) { if (cur) lines.push(cur); cur = { y, s: "" }; }
+    cur.s += it.str;
+  }
+  if (cur) lines.push(cur);
+  const full = lines.filter(l => l.s.trim());
+  const gaps = [];
+  for (let i = 1; i < full.length; i++) { const g = full[i - 1].y - full[i].y; if (g > 0 && g < 60) gaps.push(g); }
+  gaps.sort((a, b) => a - b);
+  const typ = gaps.length ? gaps[Math.floor(gaps.length * 0.4)] : 0;
+  let out = "";
+  full.forEach((l, i) => {
+    if (i) { const g = full[i - 1].y - l.y; out += (!typ || g > typ * 1.35 || g < 0) ? "\n\n" : "\n"; }
+    out += l.s;
+  });
+  return out;
 }
 async function readDocx(buf) {
   if (!window.mammoth) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
