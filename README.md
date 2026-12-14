@@ -5,6 +5,7 @@
 👉 **Use it here: https://cvwstmn.github.io/rfp-go-no-go-calculator/**
 
 Also in this repo:
+- [RFP Shredder](https://cvwstmn.github.io/rfp-go-no-go-calculator/shredder/): paste or upload an RFP (PDF, Word or text) and get every requirement as a typed row, ready to export as a compliance matrix. Runs in your browser.
 - [Grant go/no-go calculator](https://cvwstmn.github.io/rfp-go-no-go-calculator/grant/): the same idea for grant applications (mission fit, eligibility, funder relationship, competitiveness, capacity).
 - [Bid/no-bid decision matrix guide](https://cvwstmn.github.io/rfp-go-no-go-calculator/bid-no-bid-decision-matrix.html): rubrics for each factor, red flags, thresholds and a worked example.
 - [Grant go/no-go guide](https://cvwstmn.github.io/rfp-go-no-go-calculator/grant-go-no-go-guide.html): how to decide which grants to apply for.
