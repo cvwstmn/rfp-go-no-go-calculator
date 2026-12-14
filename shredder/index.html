@@ -245,9 +245,10 @@ function units(text) {
     if (cur && !cur.list && /:$/.test(cur.text) && !isList) flush();
     const prevU = out[out.length - 1];
     const inImplicit = !cur && prevU && ((!prevU.list && /:$/.test(prevU.text) && prevU.text === lead) || prevU.cont);
-    if (inImplicit && line.length <= 300 && line.split(/\s+/).length >= 2 && (/[;,]\s*(?:and|or)?$/i.test(line) || (prevU.cont && /[.]$/.test(line)))) {
+    if (inImplicit && line.length <= 300 && line.split(/\s+/).length >= 2 && (/[;,]\s*(?:and|or)?$/i.test(line) || (prevU.cont && !(isHeadingText(line) && !STRONG.test(line))))) {
       const cont = /[;,]\s*(?:and|or)?$/i.test(line);
       out.push({ ref: ref(), text: line.replace(/[;,]\s*(?:and|or)?$/i, "").trim(), list: true, lead, sub, marker: "", cont });
+      if (!cont) { lead = ""; child = null; }
       continue;
     }
     const ll = line.match(LIMITLINE);
