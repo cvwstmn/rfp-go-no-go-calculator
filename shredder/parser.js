@@ -53,7 +53,7 @@ function units(text) {
   const flush = () => {
     if (cur && cur.text.trim()) {
       out.push(cur);
-      if (!cur.list) { lead = /:$/.test(cur.text) ? cur.text : ""; child = null; }
+      if (!cur.list) { if (/:$/.test(cur.text)) { lead = cur.text; child = null; } else if (/[.!?]$/.test(cur.text) && cur.text.split(/\s+/).length >= 6) { lead = ""; child = null; } }
       else if (/:$/.test(cur.text)) child = { text: cur.text, mt: markerType(cur.marker) };
     }
     cur = null;
@@ -86,7 +86,8 @@ function units(text) {
     if (ll) { flush(); out.push({ ref: ref(), text: line, limitOnly: ll[3].replace(/,/g, "") + " " + ll[1].toLowerCase() + "s" }); continue; }
     if (/\*\s*$/.test(line) && line.split(/\s+/).length <= 10 && !STRONG.test(line)) { flush(); qsub = line.replace(/\s*\*\s*$/, ""); child = null; continue; }
     if (POINTS.test(line) && line.split(/\s+/).length <= 12 && !STRONG.test(line) && !IMPER.test(line)) { flush(); out.push({ ref: ref(), text: line, list: false, crit: true }); continue; }
-    const newPara = cur && cur.list && /^[A-Z]/.test(line) && !/[,;\-–(\/&]$/.test(cur.text) && !/\b(and|or|the|of|to|for|with|in|a|an|by|on|at|from|as|that|which|including|such)$/i.test(cur.text) && cur.text.split(/\s+/).length >= 3;
+    const unbalanced = cur && (cur.text.split("(").length > cur.text.split(")").length);
+    const newPara = cur && cur.list && !unbalanced && /^[A-Z]/.test(line) && /[.:!?]$/.test(line) && !/[,;\-–(\/&]$/.test(cur.text) && !/\b(and|or|the|of|to|for|with|in|a|an|by|on|at|from|as|that|which|including|such)$/i.test(cur.text) && cur.text.split(/\s+/).length >= 3;
     if (cur && !newPara && (!/[.!?:]$/.test(cur.text) || /^[a-z(]/.test(line))) { cur.text += " " + line; continue; }
     flush(); cur = { ref: ref(), text: line, list: false, qsub: qsub }; qsub = "";
   }
