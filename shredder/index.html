@@ -144,7 +144,7 @@
     <p style="margin:12px 0 0;font-size:14px">Free tools: <a href="../">RFP go/no-go calculator</a> · <a href="../rfp-compliance-matrix-guide.html">compliance matrix guide</a> · <a href="../bid-no-bid-decision-matrix.html">bid/no-bid guide</a></p>
   </div>
 </main>
-<footer>RFP Shredder by <a href="https://payhip.com/BidDesk">Bid Desk</a>. Results are a starting point: always check the RFP itself before you submit.</footer>
+<footer>RFP Shredder by <a href="https://payhip.com/BidDesk">Bid Desk</a>. The parser is <a href="https://github.com/cvwstmn/rfp-shredder">open source on GitHub</a>. Results are a starting point: always check the RFP itself before you submit.</footer>
 <dialog id="qdlg"><h2 style="margin-top:0">Draft clarification questions</h2><p class="muted" style="margin-top:-4px">Generated from vague or optional wording. Edit them, remove any you don't need, and send before the questions deadline.</p><textarea id="qtext"></textarea><div class="row" style="margin-top:10px"><button id="qcopy" class="primary">Copy</button><button id="qdl">Download .txt</button><button id="qclose">Close</button></div></dialog>
 <div id="toast"></div>
 
@@ -311,6 +311,7 @@ function shred(text) {
   return { rows: out, crit };
 }
 
+if (typeof module !== "undefined" && module.exports) module.exports = { shred, units, classify, splitSentences };
 
 // ---------- UI ----------
 const $ = id => document.getElementById(id);

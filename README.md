@@ -43,3 +43,5 @@ Free Notion versions: [RFP Go/No-Go Scorecard](https://payhip.com/b/2MzSU) and [
 ## License
 
 MIT. Use it, fork it, embed it in your bid process.
+
+The RFP Shredder parser is also published as a standalone library: [cvwstmn/rfp-shredder](https://github.com/cvwstmn/rfp-shredder).

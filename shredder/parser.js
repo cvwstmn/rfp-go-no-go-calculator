@@ -155,3 +155,4 @@ function shred(text) {
   return { rows: out, crit };
 }
 
+if (typeof module !== "undefined" && module.exports) module.exports = { shred, units, classify, splitSentences };
