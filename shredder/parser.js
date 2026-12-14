@@ -1,5 +1,5 @@
 // ---------- patterns ----------
-const STRONG = /\b(must|shall|is required to|are required to|required to|will be required|is mandatory|are mandatory|mandatory)\b/i;
+const STRONG = /\b(must|shall|is required to|are required to|required to|will be required|is mandatory|are mandatory|mandatory|may not|may only|may submit only|(?:is|are) prohibited|(?:is|are) not permitted|(?:is|are) not allowed)\b/i;
 const SOFT = /\b(should|is expected to|are expected to|needs? to|is to be|are to be)\b/i;
 const IMPER = /^(?:please\s+)?(provide|describe|submit|include|explain|demonstrate|confirm|identify|list|detail|outline|attach|complete|state|specify|indicate|propose|discuss|summari[sz]e|furnish|sign|certify|disclose|enclose|address)\b/i;
 const BUYER = /^(?:the\s+)?(city|county|state|agency|department|owner|buyer|purchaser|district|authority|commission|board|government|university|college|issuer|client|evaluation committee|committee|government)\s+(will|shall|may|reserves|intends|does not|is not|has)\b/i;
@@ -67,7 +67,9 @@ function units(text) {
     const isList = LISTITEM.test(line);
     const letter = line.match(/^\(?([A-Z])[.)]\s+(.{2,70})$/);
     if (/^(factor|sub-?factor|criterion|evaluation criterion)\s+\d+/i.test(line) && !STRONG.test(line)) { flush(); out.push({ ref: ref(), text: line, list: false, crit: true }); continue; }
-    if (!isList && n && isHeadingText(n[3])) { flush(); section = n[2]; sub = ""; subRef = ""; lead = ""; child = null; continue; }
+    const oddNum = n && (/\.\d{3}/.test(n[2]) || /^\s*-{2,}|^\s*-\d/.test(line.slice(line.indexOf(n[2]) + n[2].length)));
+    const romanHead = n && /^[IVX]{1,6}$/.test(n[2]) && /^[IVX]{1,6}\.\s/.test(line) && /^[A-Z]/.test(n[3]);
+    if ((!isList || romanHead) && n && !oddNum && isHeadingText(n[3])) { flush(); section = n[2]; sub = ""; subRef = ""; lead = ""; child = null; continue; }
     if (letter && isHeadingText(letter[2]) && letter[2].split(/\s+/).length <= 8) {
       flush(); subRef = letter[1]; sub = letter[2]; child = null;
       if (lead) out.push({ ref: ref(), text: letter[2], list: true, lead, sub: "", subhead: true });
@@ -75,13 +77,21 @@ function units(text) {
     }
     if (!n && !isList && isHeadingText(line) && line === line.toUpperCase() && /[A-Z]{3}/.test(line)) { flush(); sub = ""; subRef = ""; continue; }
     if (!n && !isList && isHeadingText(line) && line.split(/\s+/).length <= 8 && /^[A-Z]/.test(line) && LISTITEM.test(nextNonEmpty(i)) && !(cur && !/[.!?:]$/.test(cur.text))) { flush(); sub = line; child = null; continue; }
-    if (!isList && n && /^(?:[A-Z]{1,2}\.)?\d/.test(n[2]) && n[2].includes(".")) { flush(); cur = { ref: n[2], text: n[3], list: false }; continue; }
+    if (!isList && n && !oddNum && /^(?:[A-Z]{1,2}\.)?\d/.test(n[2]) && n[2].includes(".")) { flush(); cur = { ref: n[2], text: n[3], list: false }; continue; }
     if (isList) {
       flush();
       const m = (line.match(LISTITEM) || [""])[0].trim();
       let ctxLead = lead;
       if (child && markerType(m) !== child.mt) ctxLead = child.text; else child = null;
       cur = { ref: ref(m), text: line.replace(LISTITEM, ""), list: true, lead: ctxLead, sub: child && ctxLead === child.text ? "" : sub, marker: m };
+      continue;
+    }
+    if (cur && !cur.list && /:$/.test(cur.text) && !isList) flush();
+    const prevU = out[out.length - 1];
+    const inImplicit = !cur && prevU && ((!prevU.list && /:$/.test(prevU.text) && prevU.text === lead) || prevU.cont);
+    if (inImplicit && line.length <= 300 && line.split(/\s+/).length >= 2 && (/[;,]\s*(?:and|or)?$/i.test(line) || (prevU.cont && /[.]$/.test(line)))) {
+      const cont = /[;,]\s*(?:and|or)?$/i.test(line);
+      out.push({ ref: ref(), text: line.replace(/[;,]\s*(?:and|or)?$/i, "").trim(), list: true, lead, sub, marker: "", cont });
       continue;
     }
     const ll = line.match(LIMITLINE);
@@ -112,7 +122,7 @@ function shred(text) {
     if (u.crit || (POINTS.test(u.text) && u.text.split(/\s+/).length <= 12 && !STRONG.test(u.text) && !IMPER.test(u.text))) { crit.push(u.text); continue; }
     const sentences = u.list ? [u.text] : splitSentences(u.text);
     for (let s of sentences) {
-      s = s.trim(); if (s.length < 12) continue;
+      s = s.trim(); if (s.length < (u.list && u.lead ? 4 : 12)) continue;
       if (/:$/.test(s) && !u.list) continue;
       let isReq = STRONG.test(s) || SOFT.test(s) || IMPER.test(s) || DQ.test(s) || BIDWILL.test(s);
       if (u.list && u.lead && (STRONG.test(u.lead) || SOFT.test(u.lead) || IMPER.test(u.lead) || /\b(include|following|minimum|at least|required|requirements|checklist|submit|materials)\b/i.test(u.lead))) isReq = true;
