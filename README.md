@@ -1,0 +1,33 @@
+# Free RFP Go/No-Go Calculator
+
+**Should you bid on this RFP?** Score any RFP, tender, RFQ or grant call in 60 seconds.
+
+👉 **Use it here: https://cvwstmn.github.io/rfp-go-no-go-calculator/**
+
+Rate five factors from 1 to 5, tick any red flags, and get a clear recommendation:
+
+| Score | Recommendation |
+| --- | --- |
+| 70+ | 🟢 **Go**: commit the team and start the compliance matrix |
+| 50–69 | 🟡 **Go with conditions**: bid only if you can de-risk your weakest factor |
+| Under 50, or Capability 1–2 | 🔴 **No-Bid**: spend the time on better-fit opportunities |
+
+## The five factors
+
+1. **Strategic fit**: is this the work you want more of?
+2. **Capability** (weighted 1.5×): can you meet every mandatory requirement with proof?
+3. **Relationship**: do you know the buyer, or were you invited?
+4. **Competitive position**: where do you stand against competitors or the incumbent?
+5. **Capacity**: can the team write this *and* deliver it if you win?
+
+Red flags (an unmeetable mandatory requirement, a happy incumbent, a short deadline, price-only evaluation, risky terms) subtract points. An unmeetable mandatory requirement is always a No-Bid.
+
+Everything runs in your browser. Nothing is stored or sent anywhere.
+
+## Want the full system?
+
+[**Bid Desk: RFP Response OS for Notion**](https://payhip.com/b/Pj1HV) builds this scorecard into a complete bid workflow: pipeline, compliance matrix, reusable answer library, and Notion AI skills that shred RFPs and draft first responses.
+
+## License
+
+MIT. Use it, fork it, embed it in your bid process.

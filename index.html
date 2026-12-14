@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free RFP Go/No-Go Calculator — Should You Bid on This Tender?</title>
+<meta name="description" content="Score any RFP, tender or RFQ in 60 seconds. Rate fit, capability, relationship, competition and capacity to get a Go, Go-with-conditions or No-Bid recommendation. Free, no sign-up.">
+<meta property="og:title" content="Free RFP Go/No-Go Calculator">
+<meta property="og:description" content="Should you bid? Score any RFP or tender in 60 seconds. Free, no sign-up.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://cvwstmn.github.io/rfp-go-no-go-calculator/">
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; --blue:#2563eb; --green:#16a34a; --amber:#d97706; --red:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#0e1628; color:#f5f7fa; padding:48px 20px 40px; text-align:center; }
+  header h1 { margin:0 0 8px; font-size:clamp(28px,5vw,42px); letter-spacing:-.02em; }
+  header p { margin:0 auto; max-width:640px; color:#aab8ce; font-size:18px; }
+  main { max-width:880px; margin:-24px auto 0; padding:0 16px 48px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; box-shadow:0 1px 2px rgba(15,23,42,.04); margin-bottom:20px; }
+  .crit { padding:16px 0; border-bottom:1px solid var(--line); }
+  .crit:last-of-type { border-bottom:0; }
+  .crit-head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+  .crit h3 { margin:0; font-size:17px; }
+  .crit .w { color:var(--muted); font-size:13px; font-weight:500; }
+  .crit p { margin:4px 0 10px; color:var(--muted); font-size:14px; }
+  .scale { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .scale label { position:relative; }
+  .scale input { position:absolute; opacity:0; }
+  .scale span { display:block; text-align:center; padding:9px 4px; border:1px solid var(--line); border-radius:8px; cursor:pointer; font-size:13px; line-height:1.25; user-select:none; }
+  .scale span b { display:block; font-size:17px; }
+  .scale input:checked + span { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .scale input:focus-visible + span { outline:3px solid #93c5fd; }
+  .flags label { display:flex; gap:10px; align-items:flex-start; padding:8px 0; font-size:15px; cursor:pointer; }
+  .flags input { margin-top:4px; width:18px; height:18px; }
+  #result { position:sticky; top:12px; z-index:2; }
+  .score { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  .dial { width:96px; height:96px; border-radius:50%; display:grid; place-items:center; font-size:30px; font-weight:800; color:#fff; background:#94a3b8; flex:none; }
+  .verdict { font-size:22px; font-weight:800; margin:0; }
+  .why { margin:4px 0 0; color:var(--muted); }
+  .cta { background:linear-gradient(135deg,#0e1628,#1e3a8a); color:#f5f7fa; border:0; }
+  .cta h2 { margin:0 0 6px; }
+  .cta p { color:#cbd5e1; margin:0 0 14px; }
+  .btn { display:inline-block; background:#60a5fa; color:#0e1628; font-weight:700; padding:12px 18px; border-radius:10px; text-decoration:none; }
+  .btn:hover { background:#93c5fd; }
+  .muted { color:var(--muted); font-size:14px; }
+  h2 { letter-spacing:-.01em; }
+  details { border-top:1px solid var(--line); padding:12px 0; }
+  summary { font-weight:600; cursor:pointer; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:24px; }
+  @media (max-width:560px){ .scale span{font-size:11px;padding:8px 2px;} .scale span b{font-size:15px;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Should you bid on this RFP?</h1>
+  <p>A free go/no-go calculator for RFPs, tenders, RFQs and grant calls. Score five factors in 60 seconds and get a clear recommendation before you spend a week writing.</p>
+</header>
+<main>
+  <div class="card" id="result" aria-live="polite">
+    <div class="score">
+      <div class="dial" id="dial">–</div>
+      <div>
+        <p class="verdict" id="verdict">Score all five factors</p>
+        <p class="why" id="why">Pick a rating from 1 to 5 for each factor below.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">1. Rate the opportunity</h2>
+    <div id="criteria"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">2. Check for red flags</h2>
+    <p class="muted">Each red flag lowers the score. A mandatory requirement you can't meet is an automatic No-Bid.</p>
+    <div class="flags" id="flags"></div>
+  </div>
+
+  <div class="card cta">
+    <h2>Run every bid like this, inside Notion</h2>
+    <p><b>Bid Desk</b> turns this scorecard into a full RFP response system: a bid pipeline with automatic go/no-go recommendations, a compliance matrix for every requirement, a reusable answer library that flags stale content, and three Notion AI skills that shred RFPs and draft your first response.</p>
+    <a class="btn" href="https://payhip.com/b/Pj1HV" id="cta">Get Bid Desk ($29 launch price) →</a>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">How the score works</h2>
+    <p>Each factor is rated 1–5. <b>Capability counts 1.5×</b> because failing a mandatory requirement disqualifies the whole response. The weighted total is scaled to 100, and each red flag subtracts points.</p>
+    <ul>
+      <li><b>70 or more → Go.</b> Commit the team and start the compliance matrix today.</li>
+      <li><b>50–69 → Go with conditions.</b> Bid only if a specific risk is resolved, such as a clarification answer, a partner, or confirmed capacity.</li>
+      <li><b>Under 50, or Capability 1–2 → No-Bid.</b> Decline politely, ask to be notified of future opportunities, and spend the time on better-fit bids.</li>
+    </ul>
+    <details><summary>What is a go/no-go decision?</summary><p>A bid/no-bid (or go/no-go) decision is a structured check, made before writing, on whether an opportunity is worth pursuing. Teams that qualify ruthlessly bid on fewer opportunities but win a larger share of them, because writing time goes to bids they can actually win.</p></details>
+    <details><summary>When should I make the decision?</summary><p>Within a day or two of receiving the RFP, and always before the clarification-questions deadline, so you can still ask the issuer about anything that would change your answer.</p></details>
+    <details><summary>Does this work for grants?</summary><p>Yes. Treat the funder as the issuer, the eligibility criteria as mandatory requirements, and your track record with that funder as the relationship score.</p></details>
+    <details><summary>Is my data stored?</summary><p>No. Everything runs in your browser. Nothing is sent or saved.</p></details>
+  </div>
+</main>
+<footer>Free tool by <a href="https://payhip.com/BidDesk">Bid Desk</a> · Built for proposal managers, agencies and consultants.</footer>
+
+<script>
+const CRITERIA = [
+  {id:"fit", name:"Strategic fit", w:1, desc:"Is this the kind of work, client and size you want more of?", labels:["Poor fit","Weak","Okay","Good","Ideal"]},
+  {id:"cap", name:"Capability", w:1.5, desc:"Can you meet every mandatory requirement and prove it with evidence?", labels:["Major gaps","Some gaps","Mostly","Fully","Proven"]},
+  {id:"rel", name:"Relationship", w:1, desc:"Do you know the buyer? Were you invited, or did you shape the requirement?", labels:["Cold","Slight","Some","Good","Strong"]},
+  {id:"comp", name:"Competitive position", w:1, desc:"Your standing against competitors or an incumbent, given how bids are evaluated.", labels:["Weak","Below","Even","Ahead","Favourite"]},
+  {id:"capa", name:"Capacity", w:1, desc:"Can the team write this AND deliver the work if you win?", labels:["Overstretched","Tight","Manageable","Good","Free"]}
+];
+const FLAGS = [
+  {id:"mand", text:"There is a mandatory requirement we cannot meet", pts:100},
+  {id:"inc", text:"A strong incumbent is re-bidding and the buyer seems happy with them", pts:10},
+  {id:"time", text:"Fewer than 10 working days to the deadline", pts:8},
+  {id:"price", text:"Evaluation is mostly on lowest price, and we are not the cheapest", pts:10},
+  {id:"terms", text:"Contract terms are risky (unlimited liability, harsh penalties, IP transfer)", pts:8}
+];
+const crit = document.getElementById("criteria");
+CRITERIA.forEach(c => {
+  const d = document.createElement("div"); d.className = "crit";
+  d.innerHTML = `<div class="crit-head"><h3>${c.name}</h3><span class="w">${c.w>1?"weighted 1.5×":""}</span></div><p>${c.desc}</p>
+  <div class="scale" role="radiogroup" aria-label="${c.name}">${c.labels.map((l,i)=>`<label><input type="radio" name="${c.id}" value="${i+1}"><span><b>${i+1}</b>${l}</span></label>`).join("")}</div>`;
+  crit.appendChild(d);
+});
+const flags = document.getElementById("flags");
+FLAGS.forEach(f => { const l = document.createElement("label"); l.innerHTML = `<input type="checkbox" id="${f.id}"> <span>${f.text}</span>`; flags.appendChild(l); });
+
+function calc() {
+  const v = {}; let missing = 0;
+  CRITERIA.forEach(c => { const s = document.querySelector(`input[name=${c.id}]:checked`); if (s) v[c.id] = +s.value; else missing++; });
+  const dial = document.getElementById("dial"), verdict = document.getElementById("verdict"), why = document.getElementById("why");
+  if (missing) { dial.textContent = "–"; dial.style.background = "#94a3b8"; verdict.textContent = "Score all five factors"; why.textContent = `${missing} left to rate.`; return; }
+  const maxW = CRITERIA.reduce((a,c)=>a+5*c.w,0);
+  let score = Math.round(CRITERIA.reduce((a,c)=>a+v[c.id]*c.w,0) / maxW * 100);
+  const on = FLAGS.filter(f => document.getElementById(f.id).checked);
+  score = Math.max(0, score - on.reduce((a,f)=>a+f.pts,0));
+  let label, color, reason;
+  if (document.getElementById("mand").checked) { label="🔴 No-Bid"; color="var(--red)"; reason="You can't meet a mandatory requirement, so the response would be disqualified. Unless a partner can close the gap, decline."; }
+  else if (v.cap <= 2) { label="🔴 No-Bid: capability gap"; color="var(--red)"; reason="Capability is the factor that disqualifies bids. Fix the gap (partner, subcontractor, certification) before you commit writing time."; }
+  else if (score >= 70) { label="🟢 Go"; color="var(--green)"; reason="Strong fit with no blocking risks. Commit the team and build the compliance matrix today."; }
+  else if (score >= 50) { const weakest = CRITERIA.slice().sort((a,b)=>v[a.id]*a.w-v[b.id]*b.w)[0]; label="🟡 Go with conditions"; color="var(--amber)"; reason=`Worth bidding only if you can improve your weakest factor, ${weakest.name.toLowerCase()}. Use the clarification-questions window to de-risk it.`; }
+  else { label="🔴 No-Bid"; color="var(--red)"; reason="The odds don't justify the writing effort. Decline, ask to be notified of future opportunities, and focus on better-fit bids."; }
+  dial.textContent = score; dial.style.background = color; verdict.textContent = label; why.textContent = reason + (on.length ? ` Red flags: ${on.length}.` : "");
+}
+document.addEventListener("change", calc);
+</script>
+</body>
+</html>
