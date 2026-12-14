@@ -57,6 +57,9 @@
   .cta a { color:#93c5fd; }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:24px; }
   .hidden { display:none !important; }
+  .pro { font-size:10px; font-weight:800; background:#fef3c7; color:#92400e; padding:1px 5px; border-radius:5px; margin-left:4px; vertical-align:1px; }
+  dialog { border:0; border-radius:14px; padding:20px; max-width:860px; width:92vw; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  dialog textarea { width:100%; min-height:340px; font:13px/1.5 -apple-system, Segoe UI, Arial, sans-serif; border:1px solid var(--line); border-radius:8px; padding:10px; }
   #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:10px 16px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
   #toast.show { opacity:1; }
 </style>
@@ -100,10 +103,15 @@
     <div class="row">
       <button id="csv" class="primary">Download CSV (Excel / Sheets)</button>
       <button id="tsv">Copy rows for the Excel template</button>
-      <button id="bd">Download Bid Desk CSV (Notion)</button>
+      <button id="bd">Bid Desk CSV (Notion) <span class="pro">PRO</span></button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="qs">Draft clarification questions <span class="pro">PRO</span></button>
+      <button id="outline">Response outline for Word <span class="pro">PRO</span></button>
+      <button id="gd">Grant Desk CSV (Notion) <span class="pro">PRO</span></button>
     </div>
     <p class="muted" style="margin:10px 0 0">The CSV has the same columns as the <a href="https://payhip.com/b/oJnQ5">free RFP Compliance Matrix template</a>. "Copy rows" puts the requirements on your clipboard: click cell B2 on the template's Compliance Matrix sheet and paste. The Bid Desk CSV merges straight into Bid Desk's Compliance Matrix database in Notion (••• → Merge with CSV).</p>
-    <div class="upsell" id="upsell"><b>Free version:</b> exports the first 20 requirements and doesn't include the Bid Desk export. <b>RFP Shredder Pro</b> ($19, one-time) exports every requirement, adds the Bid Desk (Notion) export, and runs as a file on your own computer. <a href="https://payhip.com/b/tJwPk"><b>Get RFP Shredder Pro →</b></a></div>
+    <div class="upsell" id="upsell"><b>Free version:</b> exports the first 20 requirements. <b>RFP Shredder Pro</b> ($19, one-time) exports every requirement and adds draft clarification questions, a Word response outline with a heading for every scored requirement, and Bid Desk and Grant Desk exports for Notion. It runs as a file on your own computer. <a href="https://payhip.com/b/tJwPk"><b>Get RFP Shredder Pro →</b></a></div>
   </div>
 
   <div class="card cta">
@@ -114,6 +122,7 @@
   </div>
 </main>
 <footer>RFP Shredder by <a href="https://payhip.com/BidDesk">Bid Desk</a>. Results are a starting point: always check the RFP itself before you submit.</footer>
+<dialog id="qdlg"><h2 style="margin-top:0">Draft clarification questions</h2><p class="muted" style="margin-top:-4px">Generated from vague or optional wording. Edit them, remove any you don't need, and send before the questions deadline.</p><textarea id="qtext"></textarea><div class="row" style="margin-top:10px"><button id="qcopy" class="primary">Copy</button><button id="qdl">Download .txt</button><button id="qclose">Close</button></div></dialog>
 <div id="toast"></div>
 
 <script>
@@ -139,6 +148,7 @@ const EVID = /\b(attach(?:ed)?(?= (?:a|an|the|your|copies|proof|documentation|ev
 const NUMWORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, fifty: 50 };
 const LIMIT = /(?:\b[a-z]+\s+\()?(\d[\d,]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|fifty)\)?\s*(?:-\s*)?(words?|characters?|pages?)\b/i;
 const LIMITLINE = /^(character|word|page)s?\s*(limit|count|maximum|max)\s*:?\s*(\d[\d,]*)/i;
+const RANGE = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)\s*(?:to|-|–)\s*(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)\s+(words?|characters?|pages?)\b/i;
 function limitText(m) { const n = NUMWORDS[m[1].toLowerCase()] || m[1].replace(/,/g, ""); let unit = m[2].toLowerCase(); if (+n === 1) unit = unit.replace(/s$/, ""); else if (!/s$/.test(unit)) unit += "s"; return n + " " + unit; }
 const POINTS = /\(?\b(\d{1,3})\s*(points?|pts|%|percent)\b\)?/i;
 const ABBR = /\b(e\.g|i\.e|etc|No|Nos|Sec|Secs|Inc|Ltd|Co|Corp|vs|approx|min|max|Mr|Ms|Mrs|Dr|St|U\.S|a\.m|p\.m|Fig|Ref|para|Art)\.$/i;
@@ -246,13 +256,15 @@ function shred(text) {
       const full = u.subhead ? "Include: " + s : (ctx ? ctx + ": " + s : s);
       const lim = s.match(LIMIT); const pts = s.match(POINTS); const ev = s.match(EVID);
       let type = u.subhead ? "Mandatory" : classify(s);
+      const isCheck = u.list && /^[☐☑□✓✔]$/.test(u.marker || "");
+      if (isCheck && type === "Scored" && !SCORED.test(s) && !IMPER.test(s)) type = "Mandatory";
       if (u.list && u.lead && type === "Scored" && !SCORED.test(s) && !IMPER.test(s) && (STRONG.test(u.lead) || /\bminimum\b/i.test(u.lead))) type = "Mandatory";
       out.push({
         on: true, ref: u.ref || "",
         text: s, full, type,
-        limit: lim && /exceed|maximum|max\.?|no more than|not more than|limit|up to|not to exceed|should not|must not|shall not|or less|or fewer/i.test(s) ? limitText(lim) : "",
+        limit: (s.match(RANGE) ? limitText([null, s.match(RANGE)[2], s.match(RANGE)[3]]) : "") || (lim && /exceed|maximum|max\.?|no more than|not more than|limit|up to|not to exceed|should not|must not|shall not|or less|or fewer/i.test(s) ? limitText(lim) : ""),
         points: pts ? pts[1] + (/%|percent/i.test(pts[2]) ? "%" : "") : "",
-        evidence: ev ? ev[1].toLowerCase() : "",
+        evidence: ev ? ev[1].toLowerCase() : (/\b(form|letter|statements?|certificate|budget|plan|resume|chart|list|policy|agreement|report)\b/i.test(s) && s.split(/\s+/).length <= 12 && u.list && !IMPER.test(s) ? "document" : ""),
         amb: (s.match(AMBIG) || [])[0] || "",
         soft: !STRONG.test(s) && SOFT.test(s)
       });
@@ -372,8 +384,70 @@ $("tsv").onclick = async () => {
   const txt = matrixRows(p).map(r => r.map(v => String(v).replace(/[\t\n]+/g, " ")).join("\t")).join("\n");
   try { await navigator.clipboard.writeText(txt); capNote(p.length); } catch (e) { toast("Your browser blocked the clipboard. Use the CSV download instead."); }
 };
+function needPro(what) { toast(what + " is part of RFP Shredder Pro."); $("upsell").scrollIntoView({ behavior: "smooth" }); }
+function shortTitle(r) { const m = r.full.match(/^([^:…]{3,60}):\s/); if (m && !/\b(must|shall|should|include|following|contain|submit|provide|required|minimum)\b/i.test(m[1])) return m[1]; const w = r.text.replace(/^(the\s+)?(proposer|offeror|bidder|respondent|contractor|vendor|firm|applicant)s?\s+(must|shall|should|will)\s+/i, "").replace(/^(a|an|the)\s+/i, "").split(/\s+/); let t = w.slice(0, 9).join(" ").replace(/[.,;:]$/, ""); if (w.length > 9) t += "…"; return t.charAt(0).toUpperCase() + t.slice(1); }
+function clarQuestions(list) {
+  const out = [];
+  list.filter(r => r.amb || r.soft || r.type === "Clarification").forEach(r => {
+    const where = r.ref ? "Section " + r.ref : "The RFP";
+    const q = r.text.length > 170 ? r.text.slice(0, 167) + "…" : r.text;
+    const a = (r.amb || "").toLowerCase(); let ask;
+    if (/approximately|up to/.test(a)) ask = "Please confirm the expected quantity, or the maximum we should plan and price for.";
+    else if (/as needed|as required|as appropriate/.test(a)) ask = "Please clarify the expected frequency or volume, and how requests will be made, so that we can price this accurately.";
+    else if (/reasonable|sufficient|adequate|industry|best efforts/.test(a)) ask = "Please define the standard or measure that will be used to judge whether this requirement is met.";
+    else if (/etc|tbd|to be determined/.test(a)) ask = "Please provide the complete list, or confirm when and how the remaining details will be determined.";
+    else if (/may be required/.test(a)) ask = "Please confirm whether this will be required and, if so, in what circumstances.";
+    else if (r.soft) ask = "Please confirm whether this is a mandatory requirement or a preference that will be evaluated.";
+    else ask = "Please clarify the intent and scope of this requirement.";
+    out.push((out.length + 1) + ". " + where + " states: \u201c" + q + "\u201d " + ask);
+  });
+  return out;
+}
+$("qs").onclick = () => {
+  if (!PRO) return needPro("Drafting clarification questions");
+  const qs = clarQuestions(rows.filter(r => r.on));
+  if (!qs.length) return toast("No vague or optional wording found. Nice clean RFP.");
+  $("qtext").value = "Clarification questions\n\n" + qs.join("\n\n"); $("qdlg").showModal();
+};
+$("qclose").onclick = () => $("qdlg").close();
+$("qcopy").onclick = async () => { try { await navigator.clipboard.writeText($("qtext").value); toast("Questions copied"); } catch (e) { $("qtext").select(); toast("Press Ctrl+C / Cmd+C to copy"); } };
+$("qdl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([$("qtext").value], { type: "text/plain;charset=utf-8" })); a.download = "clarification-questions.txt"; a.click(); };
+$("outline").onclick = () => {
+  if (!PRO) return needPro("The Word response outline");
+  const p = rows.filter(r => r.on); if (!p.length) return toast("Nothing selected.");
+  const e = esc;
+  const mand = p.filter(r => r.type === "Mandatory"), scored = p.filter(r => r.type === "Scored"), fmt = p.filter(r => r.type === "Format"), clar = p.filter(r => r.type === "Clarification");
+  const req = r => `<p class="req"><b>Requirement${r.ref ? " (" + e(r.ref) + ")" : ""}:</b> ${e(r.full)}${r.limit ? "<br><b>Limit:</b> " + e(r.limit) : ""}${r.points ? "<br><b>Points:</b> " + e(r.points) : ""}${r.evidence ? "<br><b>Evidence to attach:</b> " + e(r.evidence) : ""}</p>`;
+  let h = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Response outline</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.35} h1{font-size:22pt;color:#0e1628} h2{font-size:15pt;color:#1e3a8a;margin-top:18pt} h3{font-size:12pt;color:#0e1628;margin-top:14pt} .req{font-size:10pt;color:#334155;border-left:3pt solid #2563eb;padding-left:6pt;margin:4pt 0} .ph{color:#b45309;font-style:italic} table{border-collapse:collapse;font-size:9.5pt;width:100%} td,th{border:1px solid #cbd5e1;padding:3pt 5pt;vertical-align:top} th{background:#e2e8f0;text-align:left}</style></head><body>`;
+  h += `<h1>Proposal response outline</h1><p>Built with RFP Shredder Pro from ${p.length} requirements. Each scored requirement has its own heading, in RFP order, with the exact wording and any limit, so reviewers can find every answer. Replace the orange placeholders with your response.</p>`;
+  if (mand.length) { h += `<h2>1. Mandatory requirements: compliance confirmation</h2><table><tr><th>Ref</th><th>Requirement</th><th>Comply?</th><th>Where addressed / evidence</th></tr>`; mand.forEach(r => h += `<tr><td>${e(r.ref)}</td><td>${e(r.full)}</td><td>Yes / No</td><td>${r.evidence ? "Attach: " + e(r.evidence) : ""}</td></tr>`); h += `</table>`; }
+  h += `<h2>${mand.length ? 2 : 1}. Response to scored requirements</h2>`;
+  if (!scored.length) h += `<p class="ph">[No scored requirements were selected.]</p>`;
+  scored.forEach((r, i) => { h += `<h3>${mand.length ? 2 : 1}.${i + 1} ${e(shortTitle(r))}</h3>${req(r)}<p class="ph">[Draft your response here. Answer every part of the requirement, in the order it is asked${r.limit ? ", within " + e(r.limit) : ""}. Lead with the benefit to the buyer, then the evidence.]</p>`; });
+  if (fmt.length) { h += `<h2>Submission checklist</h2><table><tr><th>Done</th><th>Ref</th><th>Instruction</th><th>Limit</th></tr>`; fmt.forEach(r => h += `<tr><td>&#9744;</td><td>${e(r.ref)}</td><td>${e(r.full)}</td><td>${e(r.limit)}</td></tr>`); h += `</table>`; }
+  if (clar.length) { h += `<h2>Open clarifications</h2><ul>`; clar.forEach(r => h += `<li>${e(r.ref ? r.ref + ": " : "")}${e(r.full)}</li>`); h += `</ul>`; }
+  h += `</body></html>`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + h], { type: "application/msword" })); a.download = "response-outline.doc"; a.click();
+  toast("Response outline downloaded: open it in Word or Google Docs");
+};
+$("gd").onclick = () => {
+  if (!PRO) return needPro("The Grant Desk export");
+  const p = rows.filter(r => r.on); if (!p.length) return toast("Nothing selected.");
+  const gtype = r => {
+    if (r.type === "Format") return "Format / Submission";
+    if (r.type === "Clarification") return "Clarification needed";
+    if (/\beligib|must be an? |501\(c\)|registered (charity|nonprofit)|tax-exempt|nonprofit status|qualified donee/i.test(r.full)) return "Eligibility";
+    if (/\bbudget|cost proposal|match(ing)? funds|indirect cost/i.test(r.full)) return "Budget";
+    if (r.evidence && !/\b(describe|explain|discuss|how)\b/i.test(r.text)) return "Attachment";
+    if (r.type === "Mandatory") return FORMAT.test(r.text) || /late|deadline|received/i.test(r.text) ? "Format / Submission" : "Eligibility";
+    return "Narrative question";
+  };
+  const head = ["Requirement", "Section", "Type", "Status", "Word Limit", "Risk", "Notes"];
+  const body = p.map(r => [r.full, r.ref, gtype(r), "Not started", r.limit, "No", [r.points ? r.points + " points" : "", r.amb ? `Vague wording ("${r.amb}")` : "", r.soft ? 'Uses "should"' : ""].filter(Boolean).join(" ")]);
+  download("grant-desk-requirements.csv", [head, ...body].map(r => r.map(csvCell).join(",")).join("\r\n")); toast(`Exported ${p.length} requirements for Grant Desk`);
+};
 $("bd").onclick = () => {
-  if (!PRO) { toast("The Bid Desk export is part of RFP Shredder Pro."); $("upsell").scrollIntoView({ behavior: "smooth" }); return; }
+  if (!PRO) return needPro("The Bid Desk export");
   const p = picked(); if (!p.length) return toast("Nothing selected.");
   const map = { Format: "Format / Submission", Clarification: "Clarification needed" };
   const head = ["Requirement", "Section Ref", "Type", "Response Status", "Limit", "Weight", "Evidence Required", "Risk", "Notes"];

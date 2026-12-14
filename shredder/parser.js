@@ -15,6 +15,7 @@ const EVID = /\b(attach(?:ed)?(?= (?:a|an|the|your|copies|proof|documentation|ev
 const NUMWORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, fifty: 50 };
 const LIMIT = /(?:\b[a-z]+\s+\()?(\d[\d,]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|fifty)\)?\s*(?:-\s*)?(words?|characters?|pages?)\b/i;
 const LIMITLINE = /^(character|word|page)s?\s*(limit|count|maximum|max)\s*:?\s*(\d[\d,]*)/i;
+const RANGE = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)\s*(?:to|-|–)\s*(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)\s+(words?|characters?|pages?)\b/i;
 function limitText(m) { const n = NUMWORDS[m[1].toLowerCase()] || m[1].replace(/,/g, ""); let unit = m[2].toLowerCase(); if (+n === 1) unit = unit.replace(/s$/, ""); else if (!/s$/.test(unit)) unit += "s"; return n + " " + unit; }
 const POINTS = /\(?\b(\d{1,3})\s*(points?|pts|%|percent)\b\)?/i;
 const ABBR = /\b(e\.g|i\.e|etc|No|Nos|Sec|Secs|Inc|Ltd|Co|Corp|vs|approx|min|max|Mr|Ms|Mrs|Dr|St|U\.S|a\.m|p\.m|Fig|Ref|para|Art)\.$/i;
@@ -122,13 +123,15 @@ function shred(text) {
       const full = u.subhead ? "Include: " + s : (ctx ? ctx + ": " + s : s);
       const lim = s.match(LIMIT); const pts = s.match(POINTS); const ev = s.match(EVID);
       let type = u.subhead ? "Mandatory" : classify(s);
+      const isCheck = u.list && /^[☐☑□✓✔]$/.test(u.marker || "");
+      if (isCheck && type === "Scored" && !SCORED.test(s) && !IMPER.test(s)) type = "Mandatory";
       if (u.list && u.lead && type === "Scored" && !SCORED.test(s) && !IMPER.test(s) && (STRONG.test(u.lead) || /\bminimum\b/i.test(u.lead))) type = "Mandatory";
       out.push({
         on: true, ref: u.ref || "",
         text: s, full, type,
-        limit: lim && /exceed|maximum|max\.?|no more than|not more than|limit|up to|not to exceed|should not|must not|shall not|or less|or fewer/i.test(s) ? limitText(lim) : "",
+        limit: (s.match(RANGE) ? limitText([null, s.match(RANGE)[2], s.match(RANGE)[3]]) : "") || (lim && /exceed|maximum|max\.?|no more than|not more than|limit|up to|not to exceed|should not|must not|shall not|or less|or fewer/i.test(s) ? limitText(lim) : ""),
         points: pts ? pts[1] + (/%|percent/i.test(pts[2]) ? "%" : "") : "",
-        evidence: ev ? ev[1].toLowerCase() : "",
+        evidence: ev ? ev[1].toLowerCase() : (/\b(form|letter|statements?|certificate|budget|plan|resume|chart|list|policy|agreement|report)\b/i.test(s) && s.split(/\s+/).length <= 12 && u.list && !IMPER.test(s) ? "document" : ""),
         amb: (s.match(AMBIG) || [])[0] || "",
         soft: !STRONG.test(s) && SOFT.test(s)
       });
