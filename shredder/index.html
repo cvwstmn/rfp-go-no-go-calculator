@@ -167,6 +167,7 @@ const BIDDER = /\b(proposer|offeror|bidder|respondent|vendor|supplier|contractor
 const DQ = /\b(will be (rejected|disqualified|deemed non-?responsive)|deemed non-?responsive|shall be rejected|will not be (considered|evaluated|accepted|opened)|pass\/fail|minimum qualifications?|grounds for (rejection|disqualification))\b/i;
 const FORMAT = /\b(page limit|not exceed .{0,20}pages?|(no|not) more than \w+ pages?|pages?,? excluding|font|point size|\d+-point|margins?|single[- ]spaced|double[- ]spaced|\.?pdf\b|file names?|file format|copies|binder|sealed|envelope|labell?ed|procurement portal|submitted (electronically|through|via|by email|to)|delivered to|no later than|deadline|separate file|cover letter signed|signed by)\b/i;
 const SCORED = /\b(describe|description|explain|demonstrate|discuss|approach|methodology|narrative|experience|qualifications|examples?|strategy|understanding|how (your|the) (team|firm|company)|work plan|project schedule|references?)\b/i;
+const DANGLING = /\b(with|in|of|to|the|a|an|and|or|per|under|at|by|for|from|within|accordance|than|that|shall|must|will|is|are|be|this|these|its|their|Section|Sections|see|See)$/;
 const AMBIG = /\b(as needed|as appropriate|as required|etc\.?|tbd|to be determined|may be required|reasonable|industry[- ]standard|best efforts|sufficient|adequate|approximately|up to)\b/i;
 const EVID = /\b(attach(?:ed)?(?= (?:a|an|the|your|copies|proof|documentation|evidence)\b)|as an attachment|certificates? of [a-z]+|certificates?|certifications?|copy of|copies of|résumés?|resumes?|cvs?|references?|letters? of [a-z]+|licen[cs]es?|insurance|bonds?|financial statements?|audited|w-9|affidavit|proof of|signed by|must be signed|be signed)\b/i;
 const NUMWORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, fifty: 50 };
@@ -218,12 +219,17 @@ function units(text) {
   const nextNonEmpty = i => { for (let j = i + 1; j < lines.length; j++) if (lines[j]) return lines[j]; return ""; };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (!line) { flush(); continue; }
+    if (!line) {
+      const nx = nextNonEmpty(i);
+      if (cur && !cur.list && !/[.!?:;]["”')]?$/.test(cur.text) && (/^[a-z(]/.test(nx) || DANGLING.test(cur.text))) continue;
+      flush(); continue;
+    }
+    if (cur && !cur.list && DANGLING.test(cur.text) && !LISTITEM.test(line)) { cur.text += " " + line; continue; }
     const n = line.match(NUMLINE);
     const isList = LISTITEM.test(line);
     const letter = line.match(/^\(?([A-Z])[.)]\s+(.{2,70})$/);
     if (/^(factor|sub-?factor|criterion|evaluation criterion)\s+\d+/i.test(line) && !STRONG.test(line)) { flush(); out.push({ ref: ref(), text: line, list: false, crit: true }); continue; }
-    const oddNum = n && (/\.\d{3}/.test(n[2]) || /^\s*-{2,}|^\s*-\d/.test(line.slice(line.indexOf(n[2]) + n[2].length)));
+    const oddNum = n && (/\.\d{3}/.test(n[2]) || /^\d{3,}$/.test(n[2]) || (/^\d+$/.test(n[2]) && /^[A-Z]\.\d/.test(section)) || /^\s*-{2,}|^\s*-\d/.test(line.slice(line.indexOf(n[2]) + n[2].length)));
     const nextLetter = /^[A-Z]$/.test(subRef) ? String.fromCharCode(subRef.charCodeAt(0) + 1) : "";
     const romanHead = n && /^[IVX]{1,6}$/.test(n[2]) && /^[IVX]{1,6}\.\s/.test(line) && /^[A-Z]/.test(n[3]) && n[2] !== nextLetter;
     if ((!isList || romanHead) && n && !oddNum && isHeadingText(n[3])) { flush(); section = n[2]; sub = ""; subRef = ""; lead = ""; child = null; continue; }
@@ -255,7 +261,7 @@ function units(text) {
     const ll = line.match(LIMITLINE);
     if (ll) { flush(); out.push({ ref: ref(), text: line, limitOnly: ll[3].replace(/,/g, "") + " " + ll[1].toLowerCase() + "s" }); continue; }
     if (/\*\s*$/.test(line) && line.split(/\s+/).length <= 10 && !STRONG.test(line)) { flush(); qsub = line.replace(/\s*\*\s*$/, ""); child = null; continue; }
-    if (POINTS.test(line) && line.split(/\s+/).length <= 12 && !STRONG.test(line) && !IMPER.test(line)) { flush(); out.push({ ref: ref(), text: line, list: false, crit: true }); continue; }
+    if (POINTS.test(line) && line.split(/\s+/).length <= 12 && /^[A-Z0-9(•\-–]/.test(line) && !/^(an?|the|would|which|that|towards?|exceed(ed)?|when)\b/i.test(line) && !/[,;]\s*$|\b(the|of|to|and|or|be|within|that)$/i.test(line) && !(cur && !/[.!?:;]$/.test(cur.text)) && !STRONG.test(line) && !IMPER.test(line)) { flush(); out.push({ ref: ref(), text: line, list: false, crit: true }); continue; }
     const unbalanced = cur && (cur.text.split("(").length > cur.text.split(")").length);
     const newPara = cur && cur.list && !unbalanced && /^[A-Z]/.test(line) && /[.:!?]$/.test(line) && !/[,;\-–(\/&]$/.test(cur.text) && !/\b(and|or|the|of|to|for|with|in|a|an|by|on|at|from|as|that|which|including|such)$/i.test(cur.text) && cur.text.split(/\s+/).length >= 3;
     if (cur && !newPara && (!/[.!?:]$/.test(cur.text) || /^[a-z(]/.test(line))) { cur.text += " " + line; continue; }
@@ -277,10 +283,11 @@ function shred(text) {
   for (const u of us) {
     // evaluation criteria lines: short, with points/percent, no verb
     if (u.limitOnly) { if (out.length && !out[out.length - 1].limit) out[out.length - 1].limit = u.limitOnly; continue; }
-    if (u.crit || (POINTS.test(u.text) && u.text.split(/\s+/).length <= 12 && !STRONG.test(u.text) && !IMPER.test(u.text))) { crit.push(u.text); continue; }
+    if (u.crit || (POINTS.test(u.text) && u.text.split(/\s+/).length <= 12 && /^[A-Z0-9(]/.test(u.text) && !/^(an?|the|would|which|that|towards?|exceed)\b/i.test(u.text) && !STRONG.test(u.text) && !IMPER.test(u.text))) { crit.push(u.text); continue; }
     const sentences = u.list ? [u.text] : splitSentences(u.text);
     for (let s of sentences) {
       s = s.trim(); if (s.length < (u.list && u.lead ? 4 : 12)) continue;
+      if (u.list && /\b(for example|for instance|e\.g\.|example:|illustrat)/i.test((u.lead || "") + " " + (u.outer || ""))) continue;
       if (/:$/.test(s) && !u.list) continue;
       let isReq = STRONG.test(s) || SOFT.test(s) || IMPER.test(s) || DQ.test(s) || BIDWILL.test(s);
       const reqLead = l => l && (STRONG.test(l) || SOFT.test(l) || IMPER.test(l) || /\b(include|following|minimum|at least|required|requirements|checklist|submit|materials)\b/i.test(l));
